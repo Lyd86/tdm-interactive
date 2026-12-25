@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CPPH 3rd Edition (2026) — Interactive Clinical Pharmacokinetics Companion</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+        }
+      }
+    };
+  </script>
+  <style>
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade { animation: fadeIn 0.22s ease-out both; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media print {
+      aside, header, .no-print { display: none !important; }
+      main { margin: 0 !important; padding: 0 !important; width: 100% !important; }
+      body { background: #ffffff !important; }
+      table { font-size: 10px !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
+  <!-- Toast / Message Box (never using alert/confirm) -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg border border-slate-700 transition-all"></div>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+
+  <div class="min-h-screen flex">
+    <!-- ================= COLLAPSIBLE SIDEBAR ================= -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-slate-900 text-slate-200 flex flex-col shrink-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-teal-600 flex items-center justify-center text-white font-extrabold text-sm shrink-0 shadow-sm">CP</div>
+          <div class="min-w-0">
+            <h1 class="text-sm font-extrabold text-white truncate leading-tight">CPPH 3rd Ed. (2026)</h1>
+            <p class="text-[11px] text-teal-400 font-medium truncate">Clinical PK Companion</p>
+          </div>
+        </div>
+        <button class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800" onclick="toggleSidebar(false)" aria-label="Close sidebar">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto p-3 space-y-1">
+        <button data-nav="dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors bg-teal-600 text-white">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span>Dashboard Overview</span>
+        </button>
+        <button data-nav="monographs" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-slate-300 hover:bg-slate-800 hover:text-white">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          <span>Drug Monographs (13)</span>
+        </button>
+        <button data-nav="vanco-hub" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-slate-300 hover:bg-slate-800 hover:text-white">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+          <span>Vancomycin Modes (5)</span>
+        </button>
+        <button data-nav="peds-matrix" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-slate-300 hover:bg-slate-800 hover:text-white">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          <span>Neo & Peds Matrix</span>
+        </button>
+        <button data-nav="weight-guide" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-slate-300 hover:bg-slate-800 hover:text-white">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/></svg>
+          <span>Dosing Weight Guide</span>
+        </button>
+        <button data-nav="calculators" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-slate-300 hover:bg-slate-800 hover:text-white">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+          <span>PK Calculators (10)</span>
+        </button>
+        <button data-nav="guides" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-slate-300 hover:bg-slate-800 hover:text-white">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          <span>Visual Reference Guides</span>
+        </button>
+      </nav>
+
+      <div class="p-3.5 border-t border-slate-800 text-[11px] text-slate-400 leading-relaxed">
+        <span class="font-bold text-slate-300">Clinical Disclaimer:</span> For educational &amp; clinical decision-support only. Always verify with local protocols and patient assessment.
+      </div>
+    </aside>
+
+    <!-- ================= MAIN CONTENT AREA ================= -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button class="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50" onclick="toggleSidebar(true)" aria-label="Open menu">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="min-w-0">
+            <h2 id="viewTitle" class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Dashboard Overview</h2>
+            <p class="text-[11px] text-slate-500 hidden sm:block">Therapeutic Drug Monitoring · Adult, Pediatric &amp; Neonatal Decision Support</p>
+          </div>
+        </div>
+        <div class="relative w-44 sm:w-72 shrink-0">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <input id="globalSearch" type="text" placeholder="Quick-search drugs, calcs..." class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500" />
+        </div>
+      </header>
+
+      <!-- Workspace -->
+      <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+        <!-- Live Global Search Results Panel -->
+        <div id="searchResultsPanel" class="hidden bg-white border border-teal-200 rounded-xl p-4 shadow-sm space-y-3 animate-fade">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wide text-teal-800">Quick-Search Results</span>
+            <button onclick="clearGlobalSearch()" class="text-xs font-semibold text-slate-500 hover:text-slate-800">Clear</button>
+          </div>
+          <div id="searchResultsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+        </div>
+
+        <!-- ================= VIEW 1: DASHBOARD OVERVIEW ================= -->
+        <section id="view-dashboard" class="space-y-6 animate-fade">
+          <!-- KPI Summary Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div onclick="switchView('monographs')" class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:border-teal-400 transition-colors cursor-pointer">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Monographs</span>
+                <span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 text-[11px] font-bold">Core</span>
+              </div>
+              <div class="mt-2 text-2xl font-extrabold text-slate-900">13 TDM Drugs</div>
+              <p class="mt-1 text-xs text-slate-500">Interactive Adult, Peds &amp; Neo dosing + quick level interpreter.</p>
+            </div>
+            <div onclick="switchView('calculators')" class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:border-indigo-400 transition-colors cursor-pointer">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Live PK Lab</span>
+                <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">Interactive</span>
+              </div>
+              <div class="mt-2 text-2xl font-extrabold text-slate-900">10 Calculators</div>
+              <p class="mt-1 text-xs text-slate-500">Vanco, AG/Hartford, ASMs, Digoxin, Theo, Li, IS, Triazoles, Peds &amp; CrCl.</p>
+            </div>
+            <div onclick="switchView('vanco-hub')" class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:border-sky-400 transition-colors cursor-pointer">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Vancomycin Hub</span>
+                <span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 text-[11px] font-bold">Special</span>
+              </div>
+              <div class="mt-2 text-2xl font-extrabold text-slate-900">5 Dialysis / CI</div>
+              <p class="mt-1 text-xs text-slate-500">IHD, CRRT, SLED/EDD, PD &amp; Continuous Infusion protocols.</p>
+            </div>
+            <div onclick="switchView('peds-matrix')" class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:border-emerald-400 transition-colors cursor-pointer">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Age Tiers</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">Matrix</span>
+              </div>
+              <div class="mt-2 text-2xl font-extrabold text-slate-900">3 Populations</div>
+              <p class="mt-1 text-xs text-slate-500">Adult, Pediatric (1 mo–18 yr) &amp; Neonate (PMA/PNA) master table.</p>
+            </div>
+          </div>
+
+          <!-- 5-Step Interactive TDM Decision-Support Flowchart -->
+          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900">5-Step Interactive TDM Decision-Support Workflow</h3>
+                <p class="text-xs text-slate-500">Click any step to expand clinical checklists and jump straight to the matching tool.</p>
+              </div>
+              <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">CPPH 3rd Ed. Standard</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-2.5" id="tdmStepsRow"></div>
+            <div id="tdmStepDetail" class="p-4 rounded-xl bg-teal-50/70 border border-teal-200 text-sm text-slate-800 space-y-2"></div>
+          </div>
+
+          <!-- Quick Launch Drug Grid -->
+          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Quick Launch — All 13 TDM Drugs</h3>
+              <button onclick="switchView('monographs')" class="text-xs font-semibold text-teal-700 hover:underline">View All Monographs →</button>
+            </div>
+            <div id="dashboardQuickDrugs" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5"></div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 2: DRUG MONOGRAPHS (13 TDM DRUGS) ================= -->
+        <section id="view-monographs" class="hidden space-y-5 animate-fade">
+          <div id="classFilterPills" class="flex flex-wrap gap-1.5 bg-white border border-slate-200 rounded-xl p-2 shadow-sm"></div>
+          <div id="monographGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- ================= VIEW 3: VANCOMYCIN SPECIAL MODES HUB ================= -->
+        <section id="view-vanco-hub" class="hidden space-y-5 animate-fade">
+          <div class="flex flex-wrap gap-1.5 bg-white border border-slate-200 rounded-xl p-2 shadow-sm" id="vModeTabs">
+            <button data-vmode="ihd" class="vmode-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white">1. IHD (Hemodialysis)</button>
+            <button data-vmode="crrt" class="vmode-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">2. CRRT (CVVH/CVVHDF)</button>
+            <button data-vmode="sled" class="vmode-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">3. SLED / EDD</button>
+            <button data-vmode="pd" class="vmode-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">4. Peritoneal Dialysis</button>
+            <button data-vmode="ci" class="vmode-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">5. Continuous Infusion (CI)</button>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <div id="vModeDetail" class="xl:col-span-6 bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4"></div>
+            <div class="xl:col-span-6 bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-sm font-bold text-slate-900">Simulated 48-Hour Vancomycin Profile</h4>
+                  <p class="text-[11px] text-slate-500">Toggle regimens to compare peak/trough swings vs steady-state CI vs IHD sawtooth.</p>
+                </div>
+                <div class="flex flex-wrap gap-1.5 text-[11px]">
+                  <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-teal-50 text-teal-800 font-semibold cursor-pointer"><input id="togInt" type="checkbox" checked class="rounded text-teal-600" /> Intermittent</label>
+                  <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-800 font-semibold cursor-pointer"><input id="togCi" type="checkbox" checked class="rounded text-indigo-600" /> CI</label>
+                  <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-50 text-rose-800 font-semibold cursor-pointer"><input id="togIhd" type="checkbox" checked class="rounded text-rose-600" /> IHD</label>
+                </div>
+              </div>
+              <div class="relative h-72"><canvas id="ciCompareChart"></canvas></div>
+              <button onclick="openCalculator('vanco')" class="w-full py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors">Open Vancomycin AUC / CI / Dialysis Calculator →</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 4: NEONATES & PEDIATRICS MATRIX ================= -->
+        <section id="view-peds-matrix" class="hidden space-y-4 animate-fade">
+          <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3 no-print">
+            <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
+              <input id="matrixSearch" type="text" placeholder="Filter drug or pearl..." class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs sm:text-sm w-48 sm:w-64 focus:outline-none focus:ring-2 focus:ring-teal-500/40" />
+              <select id="matrixClass" class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs sm:text-sm bg-white">
+                <option value="All">All Classes</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="openCalculator('peds')" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold">Open Neo/Peds Calc</button>
+              <button onclick="window.print()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">Print Matrix</button>
+            </div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-900 text-white uppercase tracking-wider text-[11px]">
+                  <tr>
+                    <th class="px-3 py-3">Drug</th>
+                    <th class="px-3 py-3">Class</th>
+                    <th class="px-3 py-3">Neonatal Dosing (PMA/PNA)</th>
+                    <th class="px-3 py-3">Pediatric Dosing (1 mo–18 yr)</th>
+                    <th class="px-3 py-3">Sampling Timing</th>
+                    <th class="px-3 py-3">Target Range</th>
+                    <th class="px-3 py-3">Key Safety Pearls</th>
+                  </tr>
+                </thead>
+                <tbody id="matrixBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 4B: DOSING WEIGHT GUIDE (ABW vs IBW vs AdjBW) ================= -->
+        <section id="view-weight-guide" class="hidden space-y-5 animate-fade">
+          <!-- KPI Summary Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div onclick="filterWeightTable('ABW')" class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:border-teal-400 transition-colors cursor-pointer">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">ABW Loading Dose</span>
+                <span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 text-[11px] font-bold">Actual BW</span>
+              </div>
+              <div id="kpiAbwCount" class="mt-2 text-2xl font-extrabold text-slate-900">9 Drugs</div>
+              <p class="mt-1 text-xs text-slate-500">Use Actual Body Weight (non-obese). Click to filter.</p>
+            </div>
+            <div onclick="filterWeightTable('IBW')" class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:border-indigo-400 transition-colors cursor-pointer">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">IBW Loading Dose</span>
+                <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">Ideal BW</span>
+              </div>
+              <div id="kpiIbwCount" class="mt-2 text-2xl font-extrabold text-slate-900">3 Drugs</div>
+              <p class="mt-1 text-xs text-slate-500">Digoxin, Theophylline/Aminophylline &amp; Lithium.</p>
+            </div>
+            <div onclick="filterWeightTable('AdjBW')" class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:border-amber-400 transition-colors cursor-pointer">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">AdjBW in Obesity</span>
+                <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[11px] font-bold">BMI ≥30</span>
+              </div>
+              <div id="kpiAdjCount" class="mt-2 text-2xl font-extrabold text-slate-900">6 Drugs</div>
+              <p class="mt-1 text-xs text-slate-500">AG (0.4), Vori (0.4), PHT (1.33), PB (AdjBW).</p>
+            </div>
+            <div onclick="document.getElementById('wtComparatorCard').classList.toggle('hidden')" class="bg-slate-900 text-white border border-slate-800 rounded-xl p-4 shadow-sm hover:bg-slate-800 transition-colors cursor-pointer">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wide text-teal-400">Mini-Tool</span>
+                <span class="px-2 py-0.5 rounded-full bg-teal-600/30 text-teal-300 text-[11px] font-bold">Live</span>
+              </div>
+              <div class="mt-2 text-lg font-extrabold">Weight Comparator</div>
+              <p class="mt-1 text-xs text-slate-300">Toggle ABW / IBW / AdjBW0.4 / AdjBW1.33 calculator.</p>
+            </div>
+          </div>
+
+          <!-- Quick Dosing Weight Comparator Mini-Tool -->
+          <div id="wtComparatorCard" class="bg-white border border-teal-200 rounded-xl p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+              <div>
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Quick Dosing Weight Comparator (ABW vs IBW vs AdjBW)</h3>
+                <p class="text-xs text-slate-500">Instant Devine IBW, BMI, ABW/IBW %, AdjBW (0.4) and Phenytoin AdjBW (1.33).</p>
+              </div>
+              <span id="wgObeseBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">--</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Sex</label>
+                <select id="wgSex" class="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white">
+                  <option value="m">Male</option>
+                  <option value="f">Female</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Height (cm)</label>
+                <input id="wgHt" type="number" value="165" class="w-full border border-slate-200 rounded-lg px-3 py-2" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Actual Body Weight (kg)</label>
+                <input id="wgAbw" type="number" value="88" class="w-full border border-slate-200 rounded-lg px-3 py-2" />
+              </div>
+            </div>
+            <div id="wgMetrics" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
+            <div id="wgBanner" class="p-3.5 rounded-xl bg-teal-50 border border-teal-200 text-xs sm:text-sm text-teal-950 font-medium"></div>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3 no-print">
+            <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
+              <input id="wgSearch" type="text" placeholder="Search drug, formula, cap..." class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs sm:text-sm w-48 sm:w-64 focus:outline-none focus:ring-2 focus:ring-teal-500/40" />
+              <select id="wgFilterType" class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs sm:text-sm bg-white">
+                <option value="All">All Weight Rules</option>
+                <option value="ABW">ABW (Non-Obese Loading)</option>
+                <option value="IBW">IBW (Loading)</option>
+                <option value="AdjBW">AdjBW (Obese Loading)</option>
+              </select>
+            </div>
+            <button onclick="window.print()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">Print Weight Guide</button>
+          </div>
+
+          <!-- 13-Drug Dosing Weight Table -->
+          <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-900 text-white uppercase tracking-wider text-[11px]">
+                  <tr>
+                    <th class="px-3 py-3">Drug</th>
+                    <th class="px-3 py-3">Class</th>
+                    <th class="px-3 py-3">Non-Obese Loading Wt</th>
+                    <th class="px-3 py-3">Obese (BMI ≥30 / &gt;120% IBW) Loading Wt</th>
+                    <th class="px-3 py-3">Maintenance Dose Wt</th>
+                    <th class="px-3 py-3">Max / Cap &amp; Formula Notes</th>
+                  </tr>
+                </thead>
+                <tbody id="wgTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 5: 10 INTERACTIVE PK CALCULATOR SUITES ================= -->
+        <section id="view-calculators" class="hidden space-y-5 animate-fade">
+          <div class="flex flex-wrap gap-1.5 bg-white border border-slate-200 rounded-xl p-2 shadow-sm">
+            <button data-calc="vanco" class="calc-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white transition-colors">1. Vancomycin</button>
+            <button data-calc="ag" class="calc-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors">2. Aminoglycosides</button>
+            <button data-calc="asm" class="calc-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors">3. Antiseizure (4)</button>
+            <button data-calc="dig" class="calc-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors">4. Digoxin</button>
+            <button data-calc="theo" class="calc-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors">5. Theophylline</button>
+            <button data-calc="li" class="calc-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors">6. Lithium</button>
+            <button data-calc="is" class="calc-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors">7. Immunosuppressants</button>
+            <button data-calc="tri" class="calc-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors">8. Triazoles</button>
+            <button data-calc="peds" class="calc-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors">9. Neo / Peds</button>
+            <button data-calc="linear" class="calc-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors">10. Linear &amp; CrCl</button>
+          </div>
+
+          <!-- Suite 1: Vancomycin AUC/MIC + CI + IHD -->
+          <div id="calc-vanco" class="calc-panel space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-2">
+                <button data-vcalc="auc" class="vcalc-sub px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">A. AUC/MIC (Sawchuk-Zaske)</button>
+                <button data-vcalc="ci" class="vcalc-sub px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">B. Continuous Infusion (CI)</button>
+                <button data-vcalc="ihd" class="vcalc-sub px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">C. IHD / CRRT / SLED / PD</button>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="copySummary('vNewRec')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-semibold hover:bg-slate-50">Copy Summary</button>
+                <button onclick="loadExample('vanco')" class="px-2.5 py-1 rounded-lg border border-teal-300 bg-teal-50 text-teal-800 text-xs font-semibold hover:bg-teal-100">Load Example</button>
+                <button onclick="resetCalc('vanco')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-semibold hover:bg-slate-50">Reset</button>
+              </div>
+            </div>
+
+            <div id="vcalc-auc" class="vcalc-panel grid grid-cols-1 xl:grid-cols-12 gap-5">
+              <div class="xl:col-span-5 bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3 text-sm">
+                <h4 class="font-bold text-slate-900 border-b border-slate-100 pb-2">2-Point Sawchuk-Zaske AUC24/MIC</h4>
+                <div class="grid grid-cols-2 gap-3">
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">Dose (mg)</label><input id="vDose" type="number" value="1000" step="250" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">Interval τ (h)</label><input id="vTau" type="number" value="12" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">Infusion Time (h)</label><input id="vTinf" type="number" value="2" step="0.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">MIC (mg/L)</label><input id="vMic" type="number" value="1" step="0.25" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">Cmin / Pre (mg/L)</label><input id="vCmin" type="number" value="12.5" step="0.1" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">Cpost 1h post-inf (mg/L)</label><input id="vCpost" type="number" value="28.0" step="0.1" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                </div>
+                <button id="btnCalcVanco" class="w-full py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold transition-colors">Calculate AUC24/MIC &amp; New Dose</button>
+                <div id="vRateWarn" class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700"></div>
+              </div>
+              <div class="xl:col-span-7 space-y-4">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="vMetrics"></div>
+                <div id="vNewRec" class="p-3 rounded-xl bg-teal-50 border border-teal-200 text-xs text-teal-950 font-medium"></div>
+                <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+                  <div class="flex justify-between items-center mb-2">
+                    <span class="text-sm font-bold text-slate-900">24-Hour Concentration Profile</span>
+                    <span id="vAucBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">AUC/MIC: --</span>
+                  </div>
+                  <div class="relative h-56"><canvas id="vChart"></canvas></div>
+                </div>
+              </div>
+            </div>
+
+            <div id="vcalc-ci" class="vcalc-panel hidden bg-white border border-slate-200 rounded-xl p-5 shadow-sm max-w-3xl space-y-4 text-sm">
+              <h4 class="font-bold text-slate-900 border-b border-slate-100 pb-2">Continuous Infusion (CI) Rate &amp; Conversion (Target Css 20–25 mg/L)</h4>
+              <div class="p-2.5 rounded-lg bg-teal-50 border border-teal-200 text-xs text-teal-900"><strong>Weight Reminder:</strong> Vancomycin loading dose uses <strong>ABW</strong> (cap 2 g non-obese / 3 g obese).</div>
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Weight (kg)</label><input id="ciWt" type="number" value="70" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Current TDD (mg/day)</label><input id="ciTdd" type="number" value="2000" step="250" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Measured Css (mg/L)</label><input id="ciMeas" type="number" value="16" step="0.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Target Css (mg/L)</label><input id="ciTar" type="number" value="22.5" step="0.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+              </div>
+              <div id="ciOut" class="p-4 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-950 space-y-1.5"></div>
+            </div>
+
+            <div id="vcalc-ihd" class="vcalc-panel hidden bg-white border border-slate-200 rounded-xl p-5 shadow-sm max-w-2xl space-y-4 text-sm">
+              <h4 class="font-bold text-slate-900 border-b border-slate-100 pb-2">Dialysis Redosing Advisor (IHD / CRRT / SLED / PD)</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Modality</label>
+                  <select id="ihdMode" class="w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-white">
+                    <option value="ihd">IHD (High-Flux)</option><option value="crrt">CRRT (CVVH/CVVHDF)</option><option value="sled">SLED / EDD</option><option value="pd">Peritoneal Dialysis</option>
+                  </select>
+                </div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Pre-HD / Random Level (mcg/mL)</label><input id="ihdLevel" type="number" value="13.5" step="0.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Weight (kg)</label><input id="ihdWt" type="number" value="65" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+              </div>
+              <div id="ihdOut" class="p-4 rounded-xl border text-sm font-medium space-y-1"></div>
+            </div>
+          </div>
+
+          <!-- Suite 2: Aminoglycosides (Conventional + Hartford Nomogram) -->
+          <div id="calc-ag" class="calc-panel hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="agDrug" class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-bold bg-white">
+                  <option value="gent">Gentamicin / Tobramycin</option>
+                  <option value="amik">Amikacin</option>
+                </select>
+                <button data-agmode="conv" class="ag-sub px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">Conventional 2-Level</button>
+                <button data-agmode="ei" class="ag-sub px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Extended-Interval (Hartford Nomogram)</button>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="loadExample('ag')" class="px-2.5 py-1 rounded-lg border border-teal-300 bg-teal-50 text-teal-800 text-xs font-semibold hover:bg-teal-100">Load Example</button>
+                <button onclick="resetCalc('ag')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-semibold hover:bg-slate-50">Reset</button>
+              </div>
+            </div>
+
+            <div id="ag-conv" class="ag-panel grid grid-cols-1 xl:grid-cols-12 gap-5">
+              <div class="xl:col-span-5 bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3 text-sm">
+                <h4 class="font-bold text-slate-900 border-b border-slate-100 pb-2">Sawchuk-Zaske 2-Level &amp; DFP</h4>
+                <div class="grid grid-cols-2 gap-3">
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">Dose (mg)</label><input id="agDose" type="number" value="320" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">Interval τ (h)</label><input id="agTau" type="number" value="24" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">C1 (mg/L)</label><input id="agC1" type="number" value="12.5" step="0.1" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">t1 post-start (h)</label><input id="agT1" type="number" value="2" step="0.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">C2 (mg/L)</label><input id="agC2" type="number" value="3.8" step="0.1" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">t2 post-start (h)</label><input id="agT2" type="number" value="6" step="0.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">Infusion Time (h)</label><input id="agTinf" type="number" value="0.5" step="0.25" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">MIC (mg/L)</label><input id="agMic" type="number" value="1" step="0.25" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                </div>
+                <button id="btnCalcAg" class="w-full py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold">Calculate &amp; Plot Curve</button>
+              </div>
+              <div class="xl:col-span-7 space-y-4">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="agMetrics"></div>
+                <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+                  <div class="relative h-64"><canvas id="agChart"></canvas></div>
+                </div>
+              </div>
+            </div>
+
+            <div id="ag-ei" class="ag-panel hidden grid grid-cols-1 xl:grid-cols-12 gap-5">
+              <div class="xl:col-span-5 bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3 text-sm">
+                <h4 class="font-bold text-slate-900 border-b border-slate-100 pb-2">Hartford Nomogram (7 mg/kg Gent/Tobra · 15 mg/kg Amik)</h4>
+                <div class="grid grid-cols-2 gap-3">
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">Random Level (mg/L)</label><input id="eiLvl" type="number" value="4.5" step="0.2" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">Hours Post-Start (6–14 h)</label><input id="eiHrs" type="number" value="10" min="6" max="14" step="0.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                </div>
+                <div id="eiOut" class="p-4 rounded-xl border text-sm font-medium"></div>
+                <p class="text-[11px] text-slate-500">Note: For Amikacin (15 mg/kg), the calculator divides the measured concentration by 2 before plotting on the Hartford 7 mg/kg nomogram.</p>
+              </div>
+              <div class="xl:col-span-7 bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+                <div class="relative h-64"><canvas id="hartfordChart"></canvas></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Suite 3: Antiseizure Medications (4 Sub-tabs) -->
+          <div id="calc-asm" class="calc-panel hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-1.5">
+                <button data-asm="pht" class="asm-sub px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">A. Phenytoin</button>
+                <button data-asm="vpa" class="asm-sub px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">B. Valproic Acid</button>
+                <button data-asm="cbz" class="asm-sub px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">C. Carbamazepine</button>
+                <button data-asm="pb" class="asm-sub px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">D. Phenobarbital</button>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="loadExample('asm')" class="px-2.5 py-1 rounded-lg border border-teal-300 bg-teal-50 text-teal-800 text-xs font-semibold hover:bg-teal-100">Load Example</button>
+                <button onclick="resetCalc('asm')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-semibold hover:bg-slate-50">Reset</button>
+              </div>
+            </div>
+
+            <div id="asm-pht" class="asm-panel grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3 text-sm">
+                <h4 class="font-bold text-slate-900 border-b border-slate-100 pb-2">Winter-Tozer Albumin Correction</h4>
+                <div class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900"><strong>Loading Wt:</strong> ABW (non-obese) or <strong>AdjBW1.33</strong> = IBW + 1.33×(ABW−IBW) in obesity.</div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">Measured Cp (mg/L)</label><input id="phtMeas" type="number" value="9.0" step="0.1" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">Albumin (g/L)</label><input id="phtAlb" type="number" value="25" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                </div>
+                <label class="inline-flex items-center gap-2 text-xs text-slate-700"><input id="phtEsrd" type="checkbox" class="rounded text-teal-600" /> ESRF / CrCl &lt;10 mL/min (0.1×Alb/10 + 0.1)</label>
+                <div id="phtCorrOut" class="p-3 rounded-lg bg-slate-50 border border-slate-200 font-semibold"></div>
+                <h4 class="font-bold text-slate-900 border-b border-slate-100 pb-2 pt-2">Time to Withhold (Toxic Level)</h4>
+                <div class="grid grid-cols-2 gap-3">
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">Toxic Cp (mg/L)</label><input id="phtTox" type="number" value="32" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">Target Cp (mg/L)</label><input id="phtDes" type="number" value="15" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                </div>
+                <div id="phtHoldOut" class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-900 font-semibold"></div>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3 text-sm">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                  <h4 class="font-bold text-slate-900">Michaelis-Menten Maintenance</h4>
+                  <select id="phtModel" class="text-xs border border-slate-200 rounded-lg px-2 py-1 bg-slate-50 font-semibold">
+                    <option value="winter">Winter (Vm 7 / Km 4)</option>
+                    <option value="my">Malaysian (Vm 8.45 / Km 6.72)</option>
+                  </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">Weight (kg)</label><input id="phtWt" type="number" value="65" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                  <div><label class="block text-xs font-semibold text-slate-600 mb-1">Desired Css (mg/L)</label><input id="phtCss" type="number" value="15" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                  <div class="col-span-2"><label class="block text-xs font-semibold text-slate-600 mb-1">Salt Factor (S)</label><select id="phtS" class="w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-white"><option value="0.92">0.92 (IV / Capsule)</option><option value="1.0">1.0 (Suspension / Chewable)</option></select></div>
+                </div>
+                <div id="phtMmOut" class="p-3 rounded-lg bg-teal-50 border border-teal-200 text-teal-950 font-semibold"></div>
+              </div>
+            </div>
+
+            <div id="asm-vpa" class="asm-panel hidden bg-white border border-slate-200 rounded-xl p-5 shadow-sm max-w-3xl space-y-4 text-sm">
+              <h4 class="font-bold text-slate-900 border-b border-slate-100 pb-2">Valproic Acid — Free Fraction Correction &amp; Linear Adjuster</h4>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Total VPA (mg/L)</label><input id="vpaTot" type="number" value="48" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Albumin (g/L)</label><input id="vpaAlb" type="number" value="28" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Current Dose (mg/d)</label><input id="vpaDose" type="number" value="1000" step="200" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Target Total (mg/L)</label><input id="vpaTar" type="number" value="75" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+              </div>
+              <div id="vpaOut" class="p-4 rounded-xl border text-sm space-y-1"></div>
+              <p class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2.5"><strong>Alert:</strong> Carbapenems (meropenem, ertapenem, imipenem) rapidly drop VPA levels by 60–90% within 24–48 h — avoid concomitant use.</p>
+            </div>
+
+            <div id="asm-cbz" class="asm-panel hidden bg-white border border-slate-200 rounded-xl p-5 shadow-sm max-w-3xl space-y-4 text-sm">
+              <h4 class="font-bold text-slate-900 border-b border-slate-100 pb-2">Carbamazepine — Autoinduction-Aware Linear Adjuster (4–12 mg/L)</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Current Dose (mg/d)</label><input id="cbzDose" type="number" value="400" step="100" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Measured Level (mg/L)</label><input id="cbzCur" type="number" value="3.2" step="0.1" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Target Level (mg/L)</label><input id="cbzTar" type="number" value="7.5" step="0.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+              </div>
+              <div id="cbzOut" class="p-4 rounded-xl border text-sm space-y-1"></div>
+              <p class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2.5"><strong>Autoinduction &amp; Safety:</strong> CBZ autoinduces its own metabolism over 1–5 weeks. Screen <strong>HLA-B*1502</strong> prior to initiation (SJS/TEN risk).</p>
+            </div>
+
+            <div id="asm-pb" class="asm-panel hidden bg-white border border-slate-200 rounded-xl p-5 shadow-sm max-w-3xl space-y-4 text-sm">
+              <h4 class="font-bold text-slate-900 border-b border-slate-100 pb-2">Phenobarbital — Loading &amp; Maintenance (15–40 mg/L)</h4>
+              <div class="p-2.5 rounded-lg bg-teal-50 border border-teal-200 text-xs text-teal-900"><strong>Loading Wt:</strong> ABW (non-obese) · AdjBW in BMI &gt;30 (cap single LD per local ICU protocol).</div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Weight (kg)</label><input id="pbWt" type="number" value="60" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Current Dose (mg/d)</label><input id="pbDose" type="number" value="90" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Measured Level (mg/L)</label><input id="pbCur" type="number" value="18" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Target Level (mg/L)</label><input id="pbTar" type="number" value="25" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+              </div>
+              <div id="pbOut" class="p-4 rounded-xl border text-sm space-y-1"></div>
+            </div>
+          </div>
+
+          <!-- Suite 4: Digoxin -->
+          <div id="calc-dig" class="calc-panel hidden bg-white border border-slate-200 rounded-xl p-5 shadow-sm max-w-3xl space-y-4 text-sm">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+              <h4 class="font-bold text-slate-900">Digoxin — Jusko-Koup / Bauman Renal Estimator</h4>
+              <div class="flex gap-2">
+                <button onclick="loadExample('dig')" class="px-2.5 py-1 rounded-lg border border-teal-300 bg-teal-50 text-teal-800 text-xs font-semibold">Load Example</button>
+                <button onclick="resetCalc('dig')" class="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 text-xs font-semibold">Reset</button>
+              </div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-indigo-50 border border-indigo-200 text-xs text-indigo-900"><strong>Weight Reminder:</strong> Use <strong>IBW</strong> for both loading and maintenance calculations (poor adipose distribution).</div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Weight (kg)</label><input id="digWt" type="number" value="65" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">CrCl (mL/min)</label><input id="digCrcl" type="number" value="55" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Target Conc (ng/mL)</label><input id="digTar" type="number" value="0.7" step="0.1" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Formulation (F)</label>
+                <select id="digF" class="w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-white">
+                  <option value="0.7">PO Tablet (F = 0.70)</option><option value="0.8">PO Elixir (F = 0.80)</option><option value="1.0">IV (F = 1.0)</option>
+                </select>
+              </div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Serum K+ (mmol/L)</label><input id="digK" type="number" value="4.0" step="0.1" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+              <div class="flex items-end pb-2"><label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700"><input id="digChf" type="checkbox" checked class="rounded text-teal-600" /> Heart Failure (↓ CLnr)</label></div>
+            </div>
+            <div id="digOut" class="p-4 rounded-xl bg-teal-50 border border-teal-200 text-teal-950 space-y-1.5"></div>
+          </div>
+
+          <!-- Suite 5: Theophylline / Aminophylline -->
+          <div id="calc-theo" class="calc-panel hidden bg-white border border-slate-200 rounded-xl p-5 shadow-sm max-w-3xl space-y-4 text-sm">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+              <h4 class="font-bold text-slate-900">Theophylline / Aminophylline Calculator</h4>
+              <div class="flex gap-2">
+                <button onclick="loadExample('theo')" class="px-2.5 py-1 rounded-lg border border-teal-300 bg-teal-50 text-teal-800 text-xs font-semibold">Load Example</button>
+                <button onclick="resetCalc('theo')" class="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 text-xs font-semibold">Reset</button>
+              </div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-indigo-50 border border-indigo-200 text-xs text-indigo-900"><strong>Weight Reminder:</strong> Use <strong>IBW</strong> for loading and maintenance infusions (avoid overdosing in obesity).</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">IBW (kg)</label><input id="thWt" type="number" value="65" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Prior Level (mg/L)</label><input id="thCur" type="number" value="0" step="0.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Target Level (mg/L)</label><input id="thTar" type="number" value="12" step="0.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Salt Form</label>
+                <select id="thS" class="w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-white">
+                  <option value="1.0">Theophylline (S = 1.0)</option><option value="0.8">Aminophylline (S = 0.8)</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-4 text-xs text-slate-700">
+              <label class="inline-flex items-center gap-1.5"><input id="thSmoke" type="checkbox" class="rounded text-teal-600" /> Smoker (×1.6)</label>
+              <label class="inline-flex items-center gap-1.5"><input id="thChf" type="checkbox" class="rounded text-teal-600" /> CHF (×0.5)</label>
+              <label class="inline-flex items-center gap-1.5"><input id="thCir" type="checkbox" class="rounded text-teal-600" /> Cirrhosis (×0.5)</label>
+              <label class="inline-flex items-center gap-1.5"><input id="thInt" type="checkbox" class="rounded text-teal-600" /> Macrolide/Cipro/Fever (×0.7)</label>
+            </div>
+            <div id="thOut" class="p-4 rounded-xl bg-teal-50 border border-teal-200 text-teal-950 space-y-1.5"></div>
+          </div>
+
+          <!-- Suite 6: Lithium -->
+          <div id="calc-li" class="calc-panel hidden bg-white border border-slate-200 rounded-xl p-5 shadow-sm max-w-3xl space-y-4 text-sm">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+              <h4 class="font-bold text-slate-900">Lithium — Mood Stabilizer TDM &amp; Conversion</h4>
+              <div class="flex gap-2">
+                <button onclick="loadExample('li')" class="px-2.5 py-1 rounded-lg border border-teal-300 bg-teal-50 text-teal-800 text-xs font-semibold">Load Example</button>
+                <button onclick="resetCalc('li')" class="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 text-xs font-semibold">Reset</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Current Dose (mg/d)</label><input id="liDose" type="number" value="900" step="150" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Measured Level (mEq/L)</label><input id="liCur" type="number" value="0.55" step="0.05" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Target Level (mEq/L)</label><input id="liTar" type="number" value="0.8" step="0.05" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Indication</label>
+                <select id="liInd" class="w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-white">
+                  <option value="maint">Maintenance (0.6–0.8)</option><option value="acute">Acute Mania (0.8–1.2)</option>
+                </select>
+              </div>
+            </div>
+            <div id="liOut" class="p-4 rounded-xl border text-sm space-y-1.5"></div>
+            <p class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2.5"><strong>Interactions &amp; Risks:</strong> Dehydration, low Na+, <strong>NSAIDs</strong>, <strong>ACEi/ARBs</strong>, and <strong>Thiazide diuretics</strong> increase lithium reabsorption and toxicity risk. 300 mg Lithium Carbonate ≈ 8.12 mEq elemental Li⁺.</p>
+          </div>
+
+          <!-- Suite 7: Immunosuppressants -->
+          <div id="calc-is" class="calc-panel hidden bg-white border border-slate-200 rounded-xl p-5 shadow-sm max-w-3xl space-y-4 text-sm">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+              <h4 class="font-bold text-slate-900">Immunosuppressants (Tacrolimus &amp; Cyclosporine)</h4>
+              <div class="flex gap-2">
+                <button onclick="loadExample('is')" class="px-2.5 py-1 rounded-lg border border-teal-300 bg-teal-50 text-teal-800 text-xs font-semibold">Load Example</button>
+                <button onclick="resetCalc('is')" class="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 text-xs font-semibold">Reset</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Drug</label>
+                <select id="isDrug" class="w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-white">
+                  <option value="tac">Tacrolimus (C0)</option><option value="csa">Cyclosporine (C0/C2)</option>
+                </select>
+              </div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Current Dose (mg/d)</label><input id="isDose" type="number" value="6" step="0.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Measured Level (mcg/L)</label><input id="isCur" type="number" value="5.2" step="0.2" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Target Level (mcg/L)</label><input id="isTar" type="number" value="9.0" step="0.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+            </div>
+            <div id="isOut" class="p-4 rounded-xl bg-teal-50 border border-teal-200 text-teal-950 space-y-1.5"></div>
+          </div>
+
+          <!-- Suite 8: Triazole Antifungals -->
+          <div id="calc-tri" class="calc-panel hidden bg-white border border-slate-200 rounded-xl p-5 shadow-sm max-w-3xl space-y-4 text-sm">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+              <h4 class="font-bold text-slate-900">Triazole Antifungals Step-Wise Advisor</h4>
+              <div class="flex gap-2">
+                <button onclick="loadExample('tri')" class="px-2.5 py-1 rounded-lg border border-teal-300 bg-teal-50 text-teal-800 text-xs font-semibold">Load Example</button>
+                <button onclick="resetCalc('tri')" class="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 text-xs font-semibold">Reset</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Drug</label>
+                <select id="triDrug" class="w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-white">
+                  <option value="vori">Voriconazole (Tx 1–4/5.5)</option><option value="posa">Posaconazole (≥0.7/1.0)</option><option value="itra">Itraconazole (≥0.5/1.0)</option>
+                </select>
+              </div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Measured Trough (mg/L)</label><input id="triCur" type="number" value="0.6" step="0.1" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Indication</label>
+                <select id="triInd" class="w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-white">
+                  <option value="tx">Treatment</option><option value="proph">Prophylaxis</option>
+                </select>
+              </div>
+            </div>
+            <div id="triOut" class="p-4 rounded-xl border text-sm space-y-1"></div>
+          </div>
+
+          <!-- Suite 9: Pediatric & Neonatal Weight-Based Quick Calc -->
+          <div id="calc-peds" class="calc-panel hidden bg-white border border-slate-200 rounded-xl p-5 shadow-sm max-w-3xl space-y-4 text-sm">
+            <h4 class="font-bold text-slate-900 border-b border-slate-100 pb-2">Pediatric &amp; Neonatal Weight-Based Quick Calculator</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Drug</label><select id="pqDrug" class="w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-white"></select></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Age Group</label><select id="pqAge" class="w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-white"><option value="neonate">Neonate</option><option value="peds">Pediatric (1 mo–18 yr)</option></select></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Weight (kg)</label><input id="pqWt" type="number" value="3.2" step="0.1" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">PMA (wks, neonate)</label><input id="pqPma" type="number" value="34" min="22" max="48" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+            </div>
+            <div id="pqOut" class="p-4 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-950 space-y-1.5"></div>
+          </div>
+
+          <!-- Suite 10: Universal Linear + CrCl / IBW / AdjBW / Schwartz Helper -->
+          <div id="calc-linear" class="calc-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4 text-sm">
+              <h4 class="font-bold text-slate-900 border-b border-slate-100 pb-2">Universal Linear / CL Adjuster</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Drug</label><input id="linDrug" type="text" value="Any Linear Drug" class="w-full border border-slate-200 rounded-lg px-3 py-2" /></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Current Daily Dose (mg/d)</label><input id="linDose" type="number" value="400" class="w-full border border-slate-200 rounded-lg px-3 py-2" /></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Measured Level</label><input id="linCur" type="number" value="1.2" step="0.1" class="w-full border border-slate-200 rounded-lg px-3 py-2" /></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Target Level</label><input id="linTar" type="number" value="2.0" step="0.1" class="w-full border border-slate-200 rounded-lg px-3 py-2" /></div>
+              </div>
+              <div id="linOut" class="p-4 rounded-xl bg-teal-50 border border-teal-200 text-teal-950 font-medium"></div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4 text-sm">
+              <h4 class="font-bold text-slate-900 border-b border-slate-100 pb-2">Cockcroft-Gault CrCl, IBW, AdjBW &amp; Schwartz eGFR</h4>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Age (yr)</label><input id="cgAge" type="number" value="55" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Sex</label><select id="cgSex" class="w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-white"><option value="m">Male</option><option value="f">Female</option></select></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Height (cm)</label><input id="cgHt" type="number" value="165" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Weight (kg)</label><input id="cgWt" type="number" value="82" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-1">SCr (µmol/L)</label><input id="cgScr" type="number" value="110" class="w-full border border-slate-200 rounded-lg px-2.5 py-2" /></div>
+              </div>
+              <div id="cgOut" class="p-4 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-950 text-xs sm:text-sm space-y-1"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 6: VISUAL REFERENCE GUIDES ================= -->
+        <section id="view-guides" class="hidden space-y-6 animate-fade">
+          <!-- Triazole Antifungal Comparison -->
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <div class="xl:col-span-6 bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3">
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Triazole Antifungal Target Trough Comparison</h3>
+              <p class="text-xs text-slate-500">Prophylaxis vs Treatment minimum target trough (mg/L) and toxicity threshold.</p>
+              <div class="relative h-64"><canvas id="triazoleChart"></canvas></div>
+            </div>
+            <div class="xl:col-span-6 bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3">
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Triazole PK Summary Table</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border border-slate-100 rounded-lg">
+                  <thead class="bg-slate-100 text-slate-700 font-bold">
+                    <tr><th class="p-2.5">Agent</th><th class="p-2.5">Target (mg/L)</th><th class="p-2.5">Food / Acid</th><th class="p-2.5">PK Linearity</th><th class="p-2.5">Major CYP</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    <tr><td class="p-2.5 font-bold text-slate-900">Voriconazole</td><td class="p-2.5">Tx 1.0–4.0 (max 5.5)</td><td class="p-2.5">Empty stomach</td><td class="p-2.5 text-rose-700 font-semibold">Nonlinear</td><td class="p-2.5">2C19, 2C9, 3A4</td></tr>
+                    <tr><td class="p-2.5 font-bold text-slate-900">Posaconazole</td><td class="p-2.5">Proph ≥0.7 · Tx ≥1.0</td><td class="p-2.5">Susp: high-fat meal</td><td class="p-2.5 text-emerald-700 font-semibold">Linear (DR tab)</td><td class="p-2.5">UGT1A4, 3A4 inh</td></tr>
+                    <tr><td class="p-2.5 font-bold text-slate-900">Itraconazole</td><td class="p-2.5">Proph ≥0.5 · Tx ≥1.0</td><td class="p-2.5">Caps: acid + food</td><td class="p-2.5 text-amber-700 font-semibold">Saturable abs.</td><td class="p-2.5">CYP3A4 potent inh</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <button onclick="openCalculator('tri')" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold">Open Triazole Advisor →</button>
+            </div>
+          </div>
+
+          <!-- Interactive Antiseizure Interaction Triangle -->
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <div class="xl:col-span-6 bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col items-center">
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900 self-start">Interactive Antiseizure Interaction Triangle</h3>
+              <p class="text-xs text-slate-500 self-start mb-2">Click any drug node or interaction edge to inspect PK mechanisms.</p>
+              <svg viewBox="0 0 360 260" class="w-full max-w-sm h-auto select-none">
+                <!-- Edges -->
+                <line x1="180" y1="45" x2="65" y2="210" stroke="#0d9488" stroke-width="5" class="cursor-pointer hover:stroke-teal-400" onclick="showAsmInteraction('pht_vpa')" />
+                <line x1="180" y1="45" x2="295" y2="210" stroke="#4f46e5" stroke-width="5" class="cursor-pointer hover:stroke-indigo-400" onclick="showAsmInteraction('pht_cbz')" />
+                <line x1="65" y1="210" x2="295" y2="210" stroke="#e11d48" stroke-width="5" class="cursor-pointer hover:stroke-rose-400" onclick="showAsmInteraction('vpa_cbz')" />
+                <!-- Edge Labels -->
+                <text x="90" y="122" font-size="10" font-weight="700" fill="#0f766e" class="cursor-pointer" onclick="showAsmInteraction('pht_vpa')">Binding + Inh</text>
+                <text x="208" y="122" font-size="10" font-weight="700" fill="#4338ca" class="cursor-pointer" onclick="showAsmInteraction('pht_cbz')">Mutual Ind.</text>
+                <text x="148" y="232" font-size="10" font-weight="700" fill="#be123c" class="cursor-pointer" onclick="showAsmInteraction('vpa_cbz')">Epoxide ↑</text>
+                <!-- Nodes -->
+                <g class="cursor-pointer" onclick="showAsmInteraction('pht')">
+                  <circle cx="180" cy="45" r="32" fill="#0f172a" />
+                  <text x="180" y="49" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">Phenytoin</text>
+                </g>
+                <g class="cursor-pointer" onclick="showAsmInteraction('vpa')">
+                  <circle cx="65" cy="210" r="32" fill="#0d9488" />
+                  <text x="65" y="214" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">Valproate</text>
+                </g>
+                <g class="cursor-pointer" onclick="showAsmInteraction('cbz')">
+                  <circle cx="295" cy="210" r="34" fill="#4f46e5" />
+                  <text x="295" y="207" text-anchor="middle" fill="#fff" font-size="10" font-weight="800">CBZ /</text>
+                  <text x="295" y="220" text-anchor="middle" fill="#fff" font-size="10" font-weight="800">PB</text>
+                </g>
+              </svg>
+            </div>
+            <div id="asmInteractionCard" class="xl:col-span-6 bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col justify-center space-y-2">
+              <span class="text-xs font-bold uppercase tracking-wide text-teal-700">Selected Interaction</span>
+              <h4 id="asmIntTitle" class="text-lg font-extrabold text-slate-900">Phenytoin ↔ Valproic Acid</h4>
+              <p id="asmIntBody" class="text-sm text-slate-700 leading-relaxed">Valproic acid displaces phenytoin from albumin binding sites (increasing free fraction) AND inhibits CYP2C9/2C19 metabolism of phenytoin. Total phenytoin may look normal or low while free phenytoin is toxic. <strong>Action:</strong> Monitor free phenytoin level and clinical signs of toxicity (nystagmus, ataxia).</p>
+              <button onclick="openCalculator('asm')" class="self-start mt-2 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Open Antiseizure Calculator →</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // ================= 1. CORE DATA (13 TDM DRUGS) =================
+    const DRUGS = [
+      { id: 'vanco', name: 'Vancomycin', class: 'Glycopeptide', calc: 'vanco', target: 'AUC24/MIC 400–600', low: 10, high: 20, unit: 'mg/L',
+        wtBadge: 'LD: ABW (cap 2g/3g)', wtType: 'ABW', ldNonObese: 'ABW', ldObese: 'ABW (cap 3 g)', mdWt: 'ABW / AUC-guided', wtNotes: 'Cap single LD at 2 g (non-obese) or 3 g (obese). Use AdjBW/AUC for maintenance in severe obesity.',
+        adult: { dose: 'LD 20–25 mg/kg; MD 15–20 mg/kg q8–12h', samp: '2-point AUC (peak 1h post-inf + trough)', pearl: 'Max infusion rate 10 mg/min (≤1 g over ≥60 min).' },
+        peds: { dose: '15 mg/kg/dose IV q6–8h (max 4 g/day)', samp: 'Before 4th dose or 2-point AUC', pearl: 'Higher CL in children; often needs q6h dosing.' },
+        neonate: { dose: 'PMA ≤29w: 15 mg/kg q18h · 30–36w: q12h · ≥37w: q8h', samp: 'Pre-dose before 3rd–4th dose', pearl: 'Follow PMA/PNA maturation; monitor SCr closely.' }
+      },
+      { id: 'gent', name: 'Gentamicin', class: 'Aminoglycoside', calc: 'ag', target: 'EI: Hartford · Conv: Cpeak 8–10, Ctrough <1', low: 1, high: 10, unit: 'mg/L',
+        wtBadge: 'LD: ABW / AdjBW0.4', wtType: 'AdjBW', ldNonObese: 'ABW (if <120% IBW)', ldObese: 'AdjBW (factor 0.4)', mdWt: 'IBW / AdjBW0.4', wtNotes: 'AdjBW0.4 = IBW + 0.4 × (ABW − IBW). If ABW < IBW, use ABW.',
+        adult: { dose: 'EI 5–7 mg/kg q24h · Conv 1.7 mg/kg q8h', samp: 'EI: 6–14 h post-start · Conv: 30m post + pre', pearl: 'Use IBW/AdjBW in obesity; synergistic endocarditis 1 mg/kg q8h.' },
+        peds: { dose: 'EI 7 mg/kg q24h · Conv 2.5 mg/kg q8h', samp: 'EI: 6–14 h · Conv: peak & trough', pearl: 'Monitor auditory/vestibular & renal function.' },
+        neonate: { dose: 'PMA ≤29w: 5 mg/kg q48h · 30–34w: 4.5 q36h · ≥35w: 4 q24h', samp: 'Trough prior to 2nd dose (<1 mg/L)', pearl: 'Extended intervals reduce nephrotoxicity in preterm.' }
+      },
+      { id: 'tobra', name: 'Tobramycin', class: 'Aminoglycoside', calc: 'ag', target: 'EI: Hartford · Conv: Cpeak 8–10, Ctrough <1', low: 1, high: 10, unit: 'mg/L',
+        wtBadge: 'LD: ABW / AdjBW0.4', wtType: 'AdjBW', ldNonObese: 'ABW (if <120% IBW)', ldObese: 'AdjBW (factor 0.4)', mdWt: 'IBW / AdjBW0.4', wtNotes: 'Same hydrophilic distribution as gentamicin. Use ABW if underweight.',
+        adult: { dose: 'EI 5–7 mg/kg q24h (CF: 10 mg/kg q24h)', samp: 'EI: 6–14 h post-start', pearl: 'Preferred over gentamicin for Pseudomonas.' },
+        peds: { dose: 'EI 7–10 mg/kg q24h · Conv 2.5 mg/kg q8h', samp: 'Same as Gentamicin', pearl: 'CF patients require higher doses due to larger Vd.' },
+        neonate: { dose: '4–5 mg/kg q24–48h by PMA/PNA', samp: 'Pre-dose trough (<1 mg/L)', pearl: 'Adjust interval if persistent ductus or asphyxia.' }
+      },
+      { id: 'amik', name: 'Amikacin', class: 'Aminoglycoside', calc: 'ag', target: 'EI: Cpeak 50–60 · Conv: 25–35, Ctrough <4', low: 4, high: 35, unit: 'mg/L',
+        wtBadge: 'LD: ABW / AdjBW0.4', wtType: 'AdjBW', ldNonObese: 'ABW (if <120% IBW)', ldObese: 'AdjBW (factor 0.4)', mdWt: 'IBW / AdjBW0.4', wtNotes: 'AdjBW0.4 = IBW + 0.4 × (ABW − IBW) when ABW >120% IBW.',
+        adult: { dose: 'EI 15 mg/kg q24h · Conv 7.5 mg/kg q12h', samp: 'EI: 6–14 h (÷2 for Hartford)', pearl: 'Reserved for MDR Gram-negatives.' },
+        peds: { dose: '15–22.5 mg/kg/day (q8h or q24h EI)', samp: 'Peak 30m post-inf; trough pre-dose', pearl: 'Keep trough <4–5 mg/L to limit toxicity.' },
+        neonate: { dose: '15–18 mg/kg q24–48h by PMA/PNA', samp: 'Pre-dose before 2nd dose', pearl: 'High Vd in neonates; avoid prolonged courses.' }
+      },
+      { id: 'pht', name: 'Phenytoin', class: 'Antiseizure', calc: 'asm', target: 'Total 10–20 mg/L · Free 1–2 mg/L', low: 10, high: 20, unit: 'mg/L',
+        wtBadge: 'LD: ABW / AdjBW1.33', wtType: 'AdjBW', ldNonObese: 'ABW', ldObese: 'AdjBW (factor 1.33)', mdWt: 'IBW / TDM-guided', wtNotes: 'AdjBW1.33 = IBW + 1.33 × (ABW − IBW). Common max LD 1.5–2 g IV.',
+        adult: { dose: 'LD 15–20 mg/kg IV · MD 300 mg/day', samp: 'Trough 5–7 days post-change (nonlinear)', pearl: 'Use Winter-Tozer if low albumin or ESRF.' },
+        peds: { dose: 'LD 15–20 mg/kg · MD 5–8 mg/kg/day div q12h', samp: 'Trough at steady state (5–10 d)', pearl: 'Suspension requires vigorous shaking (S=1.0).' },
+        neonate: { dose: 'LD 15–20 mg/kg IV · MD 4–8 mg/kg/day q12h', samp: 'Trough 48–72 h post-load', pearl: 'Erratic oral absorption & low protein binding.' }
+      },
+      { id: 'vpa', name: 'Valproic Acid', class: 'Antiseizure', calc: 'asm', target: 'Total 50–100 mg/L · Free 5–15 mg/L', low: 50, high: 100, unit: 'mg/L',
+        wtBadge: 'LD: ABW (IBW in obese)', wtType: 'ABW', ldNonObese: 'ABW', ldObese: 'IBW / AdjBW', mdWt: 'ABW / TDM-guided', wtNotes: 'IV status epilepticus LD 20–40 mg/kg ABW (max ~3 g).',
+        adult: { dose: '10–15 mg/kg/day, titrate to 1000–2500 mg/d', samp: 'Pre-dose trough after 3–5 days', pearl: 'Avoid with carbapenems (levels drop 60–90%).' },
+        peds: { dose: '15–40 mg/kg/day div q8–12h', samp: 'Pre-dose trough', pearl: 'Avoid in <2 yr if mitochondrial disease suspected.' },
+        neonate: { dose: '10–15 mg/kg/day div q12h (rarely used)', samp: 'Pre-dose trough + ammonia/LFTs', pearl: 'Higher hepatotoxicity & hyperammonemia risk.' }
+      },
+      { id: 'cbz', name: 'Carbamazepine', class: 'Antiseizure', calc: 'asm', target: '4–12 mg/L', low: 4, high: 12, unit: 'mg/L',
+        wtBadge: 'LD: ABW (fixed PO)', wtType: 'ABW', ldNonObese: 'ABW / Fixed start', ldObese: 'ABW / Fixed start', mdWt: 'Fixed / TDM-guided', wtNotes: 'Rarely weight-loaded; titrate orally from 200 mg BID to effect & levels.',
+        adult: { dose: 'Start 200 mg BID; maint 800–1200 mg/day', samp: 'Pre-dose trough after 3–5 wks (autoinduction)', pearl: 'Screen HLA-B*1502 prior to start (SJS/TEN).' },
+        peds: { dose: '10–20 mg/kg/day div BID–TID', samp: 'Trough after autoinduction', pearl: 'Watch for active CBZ-epoxide tox with VPA.' },
+        neonate: { dose: 'Rarely used in neonates', samp: 'Specialist-guided only', pearl: 'Poorly characterized maturation; prefer PB/LEV.' }
+      },
+      { id: 'pb', name: 'Phenobarbital', class: 'Antiseizure', calc: 'asm', target: '15–40 mg/L', low: 15, high: 40, unit: 'mg/L',
+        wtBadge: 'LD: ABW / AdjBW', wtType: 'AdjBW', ldNonObese: 'ABW', ldObese: 'AdjBW (BMI >30)', mdWt: 'IBW / TDM-guided', wtNotes: 'Lipophilic CNS penetration; avoid excessive sedation in severe obesity.',
+        adult: { dose: 'LD 15–20 mg/kg · MD 1–3 mg/kg/day', samp: 'Trough after 2–3 wks (long t½ ~90 h)', pearl: 'Potent CYP inducer; sedating.' },
+        peds: { dose: 'LD 15–20 mg/kg · MD 3–5 mg/kg/day', samp: 'Trough at steady state', pearl: 'Behavioral/cognitive side effects common.' },
+        neonate: { dose: 'LD 20 mg/kg IV · MD 3–5 mg/kg/day q24h', samp: 'Level 24 h post-LD, then weekly', pearl: '1st-line for neonatal seizures; t½ >100 h.' }
+      },
+      { id: 'dig', name: 'Digoxin', class: 'Cardiac Glycoside', calc: 'dig', target: 'HF 0.5–0.9 · AF 0.8–1.2 ng/mL', low: 0.5, high: 1.2, unit: 'ng/mL',
+        wtBadge: 'LD: IBW only', wtType: 'IBW', ldNonObese: 'IBW', ldObese: 'IBW', mdWt: 'IBW (renal-adj)', wtNotes: 'Minimal distribution into adipose tissue. Using ABW risks severe toxicity.',
+        adult: { dose: '62.5–250 mcg PO/IV daily (no LD in HF)', samp: '≥6–8 h post-dose (steady state 7–14 d)', pearl: 'Hypokalemia (K+ <3.5) markedly raises toxicity.' },
+        peds: { dose: '8–12 mcg/kg/day div q12h (TDD)', samp: '≥6–8 h post-dose', pearl: 'Check ECG and K+ with every level.' },
+        neonate: { dose: 'Preterm 4–6 · Term 6–8 mcg/kg/day div q12h', samp: '≥6–8 h post-dose', pearl: 'Narrow margin; high-alert double-check.' }
+      },
+      { id: 'theo', name: 'Theophylline', class: 'Bronchodilator', calc: 'theo', target: 'Asthma/COPD 10–15 (max 20) mg/L', low: 10, high: 20, unit: 'mg/L',
+        wtBadge: 'LD: IBW only', wtType: 'IBW', ldNonObese: 'IBW', ldObese: 'IBW', mdWt: 'IBW', wtNotes: 'Use IBW for both loading & maintenance. Aminophylline S = 0.8.',
+        adult: { dose: 'LD 5–6 mg/kg · MD 0.4–0.5 mg/kg/h (S=0.8 aminoph.)', samp: '12–24 h post-infusion or steady-state trough', pearl: 'Smokers ↑CL (×1.6); CHF/cirrhosis ↓CL (×0.5).' },
+        peds: { dose: '1–9 yr: 0.8 mg/kg/h · 9–16 yr: 0.6 mg/kg/h', samp: '12–24 h post-infusion start', pearl: 'Avoid macrolides/ciprofloxacin (↑levels).' },
+        neonate: { dose: 'Apnea (off-label): LD 5–6 mg/kg · MD 2 mg/kg q12h', samp: 'Trough 6–12 mg/L (apnea)', pearl: 'Caffeine citrate generally preferred.' }
+      },
+      { id: 'li', name: 'Lithium', class: 'Mood Stabilizer', calc: 'li', target: 'Maint 0.6–0.8 · Acute 0.8–1.2 mEq/L', low: 0.6, high: 1.2, unit: 'mEq/L',
+        wtBadge: 'LD: IBW (non-wt)', wtType: 'IBW', ldNonObese: 'IBW / Fixed PO', ldObese: 'IBW', mdWt: 'Renal / TDM-guided', wtNotes: 'Distributes into total body water, not fat. Titrate via 12 h trough.',
+        adult: { dose: '600–1200 mg/day PO div BID/HS', samp: '12 h post-evening dose (after 5–7 d)', pearl: 'NSAIDs, ACEi/ARB, thiazides ↑Li+ toxicity.' },
+        peds: { dose: '15–30 mg/kg/day div BID–TID (≥12 yr)', samp: '12 h post-dose', pearl: 'Monitor renal, thyroid (TSH) & hydration.' },
+        neonate: { dose: 'Contraindicated / N/A', samp: 'N/A', pearl: 'Monitor neonate if maternal exposure in utero.' }
+      },
+      { id: 'tac', name: 'Tacrolimus', class: 'Immunosuppressant', calc: 'is', target: 'Early 8–12 · Late 5–8 mcg/L (C0)', low: 5, high: 12, unit: 'mcg/L',
+        wtBadge: 'LD: ABW (protocol)', wtType: 'ABW', ldNonObese: 'ABW (per protocol)', ldObese: 'IBW / AdjBW (verify)', mdWt: 'TDM-guided (C0)', wtNotes: 'Cyclosporine/Tacrolimus start per transplant protocol (ABW) then adjust by C0.',
+        adult: { dose: '0.1–0.2 mg/kg/day PO div q12h (CsA alt)', samp: 'Whole-blood 12 h trough (C0)', pearl: 'CYP3A4/5 substrate; azoles dramatically ↑C0.' },
+        peds: { dose: '0.15–0.3 mg/kg/day PO div q12h', samp: '12 h trough (C0)', pearl: 'Children often have faster clearance (lower C/D).' },
+        neonate: { dose: 'Specialist transplant protocol only', samp: '12 h trough (C0)', pearl: 'High inter-patient variability.' }
+      },
+      { id: 'vori', name: 'Voriconazole', class: 'Triazole Antifungal', calc: 'tri', target: 'Tx 1.0–4.0 (max 5.5) mg/L', low: 1.0, high: 4.0, unit: 'mg/L',
+        wtBadge: 'LD: ABW / AdjBW0.4', wtType: 'AdjBW', ldNonObese: 'ABW (if <120% IBW)', ldObese: 'AdjBW (factor 0.4)', mdWt: 'AdjBW0.4 / PO fixed', wtNotes: 'Use AdjBW0.4 in obesity (≥120% IBW) to prevent supratherapeutic CNS/hepatic tox.',
+        adult: { dose: 'LD 6 mg/kg q12h ×2 · MD 4 mg/kg q12h (PO 200 mg BID)', samp: 'Trough after day 5 (nonlinear PK)', pearl: 'Posaconazole/Itraconazole also in Triazole calc.' },
+        peds: { dose: 'LD 9 mg/kg q12h ×2 · MD 8 mg/kg q12h IV (PO 9 mg/kg)', samp: 'Trough day 5', pearl: 'Higher mg/kg needed in <12 yr due to linear CL.' },
+        neonate: { dose: 'Limited data; specialist ID guidance', samp: 'Day 5 trough', pearl: 'Monitor LFTs, QTc & visual toxicity.' }
+      }
+    ];
+
+    const TDM_STEPS = [
+      { n: 1, title: 'Indication & Timing', desc: 'Confirm valid TDM indication (narrow TI, toxicity risk, suspected subtherapeutic response, organ change). Verify steady state (4–5 half-lives) unless loading dose or suspected toxicity.', action: 'monographs', label: 'Browse 13 Monographs' },
+      { n: 2, title: 'Sampling Verification', desc: 'Verify exact draw time relative to last dose and infusion end. Avoid drawing through the drug infusion lumen; check for lipemia/hemolysis if assay interference suspected.', action: 'vanco-hub', label: 'Vancomycin Sampling Modes' },
+      { n: 3, title: 'PK Calculation', desc: 'Compute individual patient PK parameters (ke, t½, Vd, CL, AUC24/MIC or free/corrected concentrations) using the appropriate linear, nonlinear, or Sawchuk-Zaske model.', action: 'calculators', label: 'Open 10 PK Calculators' },
+      { n: 4, title: 'Clinical & Organ Check', desc: 'Correlate the number with the patient—never treat a level alone. Check renal function (CrCl/Schwartz), albumin, K+, interacting drugs (carbapenems, azoles, NSAIDs), and dialysis mode.', action: 'guides', label: 'Check Interaction Guides' },
+      { n: 5, title: 'Adjust & Re-monitor', desc: 'Document clear dose/interval recommendation, infusion rate limits, and exact re-sampling time (e.g. pre-4th dose, day 5 for voriconazole, or pre-HD for IHD).', action: 'peds-matrix', label: 'View Neo/Peds Matrix' }
+    ];
+
+    const VANCO_MODES = {
+      ihd: { title: 'Intermittent Hemodialysis (IHD)', badge: 'High-Flux HD removes 25–45%', load: '20–25 mg/kg IV (max 2 g)', maint: 'Redose post-HD based on pre-HD level (typically 500–1000 mg / 7.5–15 mg/kg).', target: 'Pre-HD trough 15–20 mcg/mL', samp: 'Draw pre-HD (preferred) or ≥4–6 h post-HD to allow rebound.', note: 'Low-flux dialyzers remove <10% — check dialyzer type at your unit.' },
+      crrt: { title: 'CRRT (CVVH / CVVHD / CVVHDF)', badge: 'Continuous solute clearance', load: '20–25 mg/kg IV', maint: '10–15 mg/kg q24h (or 7.5–10 mg/kg q12h if effluent >30 mL/kg/h).', target: 'AUC24/MIC 400–600 (trough ~15–20 mcg/mL)', samp: 'Random/trough at 24 h, then q48–72h if effluent changes.', note: 'Always adjust dose when CRRT is interrupted or clotted.' },
+      sled: { title: 'SLED / EDD (6–12 h Hybrid)', badge: 'Hybrid removal 30–50%', load: '20–25 mg/kg IV', maint: 'Supplemental 10–15 mg/kg IV post-SLED session.', target: 'AUC24/MIC 400–600', samp: '4–6 h post-SLED (after tissue rebound) or pre-next session.', note: 'Timing relative to SLED start/end is critical for accurate AUC.' },
+      pd: { title: 'Peritoneal Dialysis (CAPD / APD)', badge: 'Minimal systemic clearance', load: 'IV: 15–20 mg/kg · IP: 15–30 mg/kg', maint: 'IV: redose when random <15 mcg/mL · IP: 15–30 mg/kg q5–7 days (dwell ≥6 h).', target: 'Random serum 15–20 mcg/mL', samp: 'Random level on Day 3–5 to guide next redose.', note: 'For PD peritonitis, intraperitoneal (IP) dosing gives high local concentrations.' },
+      ci: { title: 'Continuous Infusion (CI)', badge: 'Lower AKI risk vs high troughs', load: '15–20 mg/kg IV over 1–2 h', maint: 'Start TDD ≈ 25–30 mg/kg/day (renally adjusted) infused over 24 h.', target: 'Steady-state Css 20–25 mg/L (AUC24 ≈ 480–600)', samp: 'Random Css at 18–24 h after starting CI.', note: 'Ensure line compatibility (Y-site). No trough timing errors!' }
+    };
+
+    const ASM_INTERACTIONS = {
+      pht: { title: 'Phenytoin (CYP2C9/2C19 Substrate · Inducer)', body: 'Nonlinear Michaelis-Menten kinetics and 90% albumin binding. Strong CYP inducer (lowers CBZ, VPA, DOACs, warfarin, steroids).' },
+      vpa: { title: 'Valproic Acid (Broad Enzyme Inhibitor)', body: 'Inhibits CYP2C9, UGTs & epoxide hydrolase. Displaces phenytoin from albumin. <strong>Severe alert:</strong> Carbapenems rapidly drop VPA levels by 60–90%.' },
+      cbz: { title: 'Carbamazepine / Phenobarbital (Potent Inducers)', body: 'Potent CYP3A4/2C inducers. CBZ autoinduces its own metabolism over 1–5 weeks. Screen <strong>HLA-B*1502</strong> before CBZ.' },
+      pht_vpa: { title: 'Phenytoin ↔ Valproic Acid', body: 'VPA displaces phenytoin from albumin AND inhibits CYP2C9/2C19. Total phenytoin may appear normal/low while <strong>free phenytoin is toxic</strong>. Monitor free level.' },
+      pht_cbz: { title: 'Phenytoin ↔ Carbamazepine / PB', body: 'Mutual CYP induction lowers both drug concentrations unpredictably. Recheck levels 1–2 weeks after adding/stopping.' },
+      vpa_cbz: { title: 'Valproic Acid ↔ Carbamazepine', body: 'VPA inhibits epoxide hydrolase → accumulates active toxic metabolite <strong>CBZ-10,11-epoxide</strong> even when parent CBZ is within 4–12 mg/L.' }
+    };
+
+    // ================= 2. NAVIGATION & HELPERS =================
+    let vChart = null, agChart = null, hartfordChart = null, ciCompareChart = null, triazoleChart = null;
+    const VIEW_TITLES = {
+      dashboard: 'Dashboard Overview',
+      monographs: 'Drug Monographs (13 TDM Drugs)',
+      'vanco-hub': 'Vancomycin Special Modes Hub',
+      'peds-matrix': 'Neonates & Pediatrics Matrix',
+      'weight-guide': 'Dosing Weight Guide (ABW vs IBW vs AdjBW)',
+      calculators: 'PK Calculators (All 10 Suites)',
+      guides: 'Visual Reference Guides'
+    };
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      setTimeout(() => box.classList.add('hidden'), 2400);
+    }
+
+    function copySummary(elId) {
+      const text = document.getElementById(elId)?.innerText || '';
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Summary copied to clipboard');
+    }
+
+    function toggleSidebar(open) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebarBackdrop');
+      if (open) { sb.classList.remove('-translate-x-full'); bd.classList.remove('hidden'); }
+      else { sb.classList.add('-translate-x-full'); bd.classList.add('hidden'); }
+    }
+
+    function switchView(viewId) {
+      document.querySelectorAll('main > section[id^="view-"]').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`view-${viewId}`).classList.remove('hidden');
+      document.getElementById('viewTitle').textContent = VIEW_TITLES[viewId] || 'CPPH 3rd Ed.';
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.className = b.dataset.nav === viewId
+          ? 'nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors bg-teal-600 text-white'
+          : 'nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-slate-300 hover:bg-slate-800 hover:text-white';
+      });
+      toggleSidebar(false);
+      if (viewId === 'vanco-hub') setTimeout(renderCiCompareChart, 40);
+      if (viewId === 'guides') setTimeout(renderTriazoleChart, 40);
+      if (viewId === 'calculators') setTimeout(() => { calcVanco(); }, 40);
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.nav)));
+
+    function openCalculator(calcKey) {
+      switchView('calculators');
+      document.querySelectorAll('.calc-tab').forEach(t => {
+        t.className = t.dataset.calc === calcKey
+          ? 'calc-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white transition-colors'
+          : 'calc-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors';
+      });
+      document.querySelectorAll('.calc-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`calc-${calcKey}`).classList.remove('hidden');
+      if (calcKey === 'ag') setTimeout(() => { calcAg(); calcHartford(); }, 40);
+    }
+    document.querySelectorAll('.calc-tab').forEach(t => t.addEventListener('click', () => openCalculator(t.dataset.calc)));
+
+    // Global Search
+    document.getElementById('globalSearch').addEventListener('input', e => {
+      const q = e.target.value.trim().toLowerCase();
+      const panel = document.getElementById('searchResultsPanel');
+      const grid = document.getElementById('searchResultsGrid');
+      if (!q) { panel.classList.add('hidden'); return; }
+      const hits = DRUGS.filter(d => d.name.toLowerCase().includes(q) || d.class.toLowerCase().includes(q) || d.target.toLowerCase().includes(q));
+      grid.innerHTML = hits.length ? hits.map(d => `
+        <button onclick="clearGlobalSearch(); switchView('monographs');" class="text-left p-3 rounded-xl border border-slate-200 hover:border-teal-400 bg-slate-50 transition-colors">
+          <div class="text-xs font-bold text-slate-900">${d.name}</div>
+          <div class="text-[11px] text-slate-500">${d.class} · ${d.target}</div>
+        </button>`).join('') : `<div class="text-xs text-slate-500 col-span-full">No matching drugs found for "${q}".</div>`;
+      panel.classList.remove('hidden');
+    });
+    function clearGlobalSearch() {
+      document.getElementById('globalSearch').value = '';
+      document.getElementById('searchResultsPanel').classList.add('hidden');
+    }
+
+    // ================= 3. DASHBOARD (5-STEP WORKFLOW + QUICK DRUGS) =================
+    function renderSteps(active = 1) {
+      document.getElementById('tdmStepsRow').innerHTML = TDM_STEPS.map(s => `
+        <button onclick="renderSteps(${s.n})" class="text-left p-3 rounded-xl border transition-all ${s.n === active ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-teal-400'}">
+          <div class="text-[10px] font-bold uppercase tracking-wider ${s.n === active ? 'text-teal-400' : 'text-slate-400'}">Step ${s.n}</div>
+          <div class="text-xs font-bold mt-0.5">${s.title}</div>
+        </button>`).join('');
+      const st = TDM_STEPS.find(x => x.n === active);
+      document.getElementById('tdmStepDetail').innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h4 class="font-bold text-teal-950">Step ${st.n}: ${st.title}</h4>
+          <button onclick="switchView('${st.action}')" class="px-3 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold">${st.label} →</button>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-700">${st.desc}</p>`;
+    }
+
+    document.getElementById('dashboardQuickDrugs').innerHTML = DRUGS.map(d => `
+      <button onclick="openCalculator('${d.calc}')" class="text-left p-3 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-teal-50 hover:border-teal-300 transition-colors">
+        <div class="text-xs font-bold text-slate-900">${d.name}</div>
+        <div class="text-[10px] text-slate-500 truncate">${d.class}</div>
+      </button>`).join('');
+
+    // ================= 4. MONOGRAPHS (ALL 13 WITH AGE SWITCHER & INTERPRETER) =================
+    const CLASSES = ['All', ...new Set(DRUGS.map(d => d.class))];
+    let activeClass = 'All';
+
+    function renderClassPills() {
+      document.getElementById('classFilterPills').innerHTML = CLASSES.map(c => `
+        <button onclick="activeClass='${c}'; renderClassPills(); renderMonographs();" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${activeClass === c ? 'bg-teal-600 text-white' : 'text-slate-600 hover:bg-slate-100'}">${c}</button>`).join('');
+    }
+
+    function renderMonographs() {
+      const list = activeClass === 'All' ? DRUGS : DRUGS.filter(d => d.class === activeClass);
+      document.getElementById('monographGrid').innerHTML = list.map(d => `
+        <article class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">${d.name}</h3>
+              <div class="flex flex-wrap items-center gap-1 mt-0.5">
+                <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${d.class}</span>
+                <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full ${d.wtType === 'IBW' ? 'bg-indigo-100 text-indigo-800' : d.wtType === 'AdjBW' ? 'bg-amber-100 text-amber-800' : 'bg-teal-100 text-teal-800'}">${d.wtBadge}</span>
+              </div>
+            </div>
+            <button onclick="openCalculator('${d.calc}')" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 text-[11px] font-bold shrink-0">Open Calc →</button>
+          </div>
+          <div class="text-[11px] font-semibold text-teal-800 bg-teal-50/70 border border-teal-100 rounded-lg px-2.5 py-1.5">Target: ${d.target}</div>
+          <div class="flex gap-1 bg-slate-100 p-1 rounded-lg text-[11px] font-bold">
+            <button onclick="setMonoAge('${d.id}','adult',this)" class="age-btn-${d.id} flex-1 py-1 rounded-md bg-white text-slate-900 shadow-sm">Adult</button>
+            <button onclick="setMonoAge('${d.id}','peds',this)" class="age-btn-${d.id} flex-1 py-1 rounded-md text-slate-600">Pediatric</button>
+            <button onclick="setMonoAge('${d.id}','neonate',this)" class="age-btn-${d.id} flex-1 py-1 rounded-md text-slate-600">Neonate</button>
+          </div>
+          <div id="mono-body-${d.id}" class="text-xs text-slate-700 space-y-1.5 min-h-[76px]">
+            <div><strong class="text-slate-900">Dose:</strong> ${d.adult.dose}</div>
+            <div><strong class="text-slate-900">Sampling:</strong> ${d.adult.samp}</div>
+            <div class="text-slate-500">${d.adult.pearl}</div>
+          </div>
+          <div class="pt-2 border-t border-slate-100 flex items-center gap-2">
+            <input type="number" step="0.1" placeholder="Level (${d.unit})" oninput="interpretLevel('${d.id}', this.value)" class="w-28 border border-slate-200 rounded-lg px-2 py-1 text-xs" />
+            <span id="interp-${d.id}" class="text-[11px] font-semibold text-slate-400 truncate">Quick interpreter</span>
+          </div>
+        </article>`).join('');
+    }
+
+    function setMonoAge(id, age, btn) {
+      const d = DRUGS.find(x => x.id === id);
+      document.querySelectorAll(`.age-btn-${id}`).forEach(b => b.className = `age-btn-${id} flex-1 py-1 rounded-md text-slate-600`);
+      btn.className = `age-btn-${id} flex-1 py-1 rounded-md bg-white text-slate-900 shadow-sm`;
+      document.getElementById(`mono-body-${id}`).innerHTML = `
+        <div><strong class="text-slate-900">Dose:</strong> ${d[age].dose}</div>
+        <div><strong class="text-slate-900">Sampling:</strong> ${d[age].samp}</div>
+        <div class="text-slate-500">${d[age].pearl}</div>`;
+    }
+
+    function interpretLevel(id, val) {
+      const el = document.getElementById(`interp-${id}`);
+      const d = DRUGS.find(x => x.id === id);
+      const num = parseFloat(val);
+      if (isNaN(num)) { el.className = 'text-[11px] font-semibold text-slate-400'; el.textContent = 'Quick interpreter'; return; }
+      if (num < d.low) { el.className = 'text-[11px] font-bold text-amber-700'; el.textContent = `Subtherapeutic (<${d.low})`; }
+      else if (num <= d.high) { el.className = 'text-[11px] font-bold text-emerald-700'; el.textContent = `Therapeutic (${d.low}–${d.high})`; }
+      else { el.className = 'text-[11px] font-bold text-rose-700'; el.textContent = `Supratherapeutic (>${d.high})`; }
+    }
+
+    // ================= 5. VANCOMYCIN SPECIAL MODES HUB =================
+    function renderVancoMode(key) {
+      const m = VANCO_MODES[key];
+      document.getElementById('vModeDetail').innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <h3 class="text-base font-extrabold text-slate-900">${m.title}</h3>
+          <span class="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 text-[11px] font-bold">${m.badge}</span>
+        </div>
+        <div class="space-y-2.5 text-sm">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><strong class="text-slate-900 block text-xs uppercase text-slate-500">Loading Dose</strong>${m.load}</div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><strong class="text-slate-900 block text-xs uppercase text-slate-500">Maintenance / Redosing</strong>${m.maint}</div>
+          <div class="p-3 rounded-xl bg-teal-50 border border-teal-200"><strong class="text-teal-900 block text-xs uppercase">Target Level / AUC</strong>${m.target}</div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><strong class="text-slate-900 block text-xs uppercase text-slate-500">Sampling Timing</strong>${m.samp}</div>
+          <p class="text-xs text-slate-600 pt-1"><strong>Clinical Pearl:</strong> ${m.note}</p>
+        </div>`;
+    }
+    document.querySelectorAll('.vmode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.vmode-btn').forEach(b => b.className = 'vmode-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100');
+        btn.className = 'vmode-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white';
+        renderVancoMode(btn.dataset.vmode);
+      });
+    });
+
+    function renderCiCompareChart() {
+      const ctx = document.getElementById('ciCompareChart');
+      if (!ctx) return;
+      if (ciCompareChart) ciCompareChart.destroy();
+      const labels = Array.from({ length: 13 }, (_, i) => `${i * 4}h`);
+      const datasets = [];
+      if (document.getElementById('togInt').checked) {
+        datasets.push({ label: 'Intermittent q12h', data: [12, 34, 21, 13, 35, 22, 13, 35, 22, 13, 35, 22, 13], borderColor: '#0d9488', tension: 0.25, pointRadius: 2 });
+      }
+      if (document.getElementById('togCi').checked) {
+        datasets.push({ label: 'Continuous Infusion (Css ~22)', data: [0, 18, 22, 22.5, 22.5, 22.5, 22.5, 22.5, 22.5, 22.5, 22.5, 22.5, 22.5], borderColor: '#4f46e5', borderDash: [4, 3], tension: 0.2, pointRadius: 0 });
+      }
+      if (document.getElementById('togIhd').checked) {
+        datasets.push({ label: 'IHD Sawtooth', data: [28, 25, 22, 19, 17, 15, 9, 24, 22, 20, 18, 16, 10], borderColor: '#e11d48', tension: 0.15, pointRadius: 2 });
+      }
+      ciCompareChart = new Chart(ctx, { type: 'line', data: { labels, datasets }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 40, title: { display: true, text: 'Conc (mg/L)' } } } } });
+    }
+    ['togInt', 'togCi', 'togIhd'].forEach(id => document.getElementById(id).addEventListener('change', renderCiCompareChart));
+
+    // ================= 6. NEONATES & PEDIATRICS MATRIX =================
+    document.getElementById('matrixClass').innerHTML = CLASSES.map(c => `<option value="${c}">${c === 'All' ? 'All Classes' : c}</option>`).join('');
+    function renderMatrix() {
+      const q = document.getElementById('matrixSearch').value.toLowerCase();
+      const cls = document.getElementById('matrixClass').value;
+      const rows = DRUGS.filter(d => (cls === 'All' || d.class === cls) && (d.name.toLowerCase().includes(q) || d.neonate.dose.toLowerCase().includes(q) || d.peds.pearl.toLowerCase().includes(q)));
+      document.getElementById('matrixBody').innerHTML = rows.map(d => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2.5 font-bold text-slate-900 whitespace-nowrap">${d.name}</td>
+          <td class="px-3 py-2.5 text-slate-500">${d.class}</td>
+          <td class="px-3 py-2.5 text-slate-700">${d.neonate.dose}</td>
+          <td class="px-3 py-2.5 text-slate-700">${d.peds.dose}</td>
+          <td class="px-3 py-2.5 text-slate-600">${d.neonate.samp}</td>
+          <td class="px-3 py-2.5 font-semibold text-teal-800">${d.target}</td>
+          <td class="px-3 py-2.5 text-slate-600">${d.neonate.pearl}</td>
+        </tr>`).join('');
+    }
+    document.getElementById('matrixSearch').addEventListener('input', renderMatrix);
+    document.getElementById('matrixClass').addEventListener('change', renderMatrix);
+
+    // ================= 6B. DOSING WEIGHT GUIDE (ABW vs IBW vs AdjBW) =================
+    function filterWeightTable(type) {
+      document.getElementById('wgFilterType').value = type;
+      renderWeightTable();
+    }
+
+    function renderWeightTable() {
+      const q = document.getElementById('wgSearch').value.toLowerCase();
+      const ft = document.getElementById('wgFilterType').value;
+      const rows = DRUGS.filter(d => (ft === 'All' || d.wtType === ft) && (d.name.toLowerCase().includes(q) || d.class.toLowerCase().includes(q) || d.wtNotes.toLowerCase().includes(q) || d.ldObese.toLowerCase().includes(q)));
+      document.getElementById('wgTableBody').innerHTML = rows.map(d => {
+        const badgeCls = d.wtType === 'IBW' ? 'bg-indigo-100 text-indigo-800' : d.wtType === 'AdjBW' ? 'bg-amber-100 text-amber-800' : 'bg-teal-100 text-teal-800';
+        return `<tr class="hover:bg-slate-50">
+          <td class="px-3 py-2.5 font-bold text-slate-900 whitespace-nowrap">${d.name}</td>
+          <td class="px-3 py-2.5 text-slate-500">${d.class}</td>
+          <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeCls}">${d.ldNonObese}</span></td>
+          <td class="px-3 py-2.5 font-semibold text-slate-800">${d.ldObese}</td>
+          <td class="px-3 py-2.5 text-slate-700">${d.mdWt}</td>
+          <td class="px-3 py-2.5 text-slate-600">${d.wtNotes}</td>
+        </tr>`;
+      }).join('');
+    }
+    document.getElementById('wgSearch').addEventListener('input', renderWeightTable);
+    document.getElementById('wgFilterType').addEventListener('change', renderWeightTable);
+
+    function calcWeightComparator() {
+      const sex = document.getElementById('wgSex').value;
+      const ht = Math.max(100, parseFloat(document.getElementById('wgHt').value) || 165);
+      const abw = Math.max(20, parseFloat(document.getElementById('wgAbw').value) || 88);
+      const ibw = (sex === 'm' ? 50 : 45.5) + 0.91 * (ht - 152.4);
+      const bmi = abw / Math.pow(ht / 100, 2);
+      const pctIbw = (abw / ibw) * 100;
+      const isObese = bmi >= 30 || pctIbw >= 120;
+      const isUnder = abw < ibw;
+      const adj04 = ibw + 0.4 * (abw - ibw);
+      const adj133 = ibw + 1.33 * (abw - ibw);
+      document.getElementById('wgMetrics').innerHTML = [
+        ['BMI', `${bmi.toFixed(1)} kg/m²`],
+        ['Devine IBW', `${ibw.toFixed(1)} kg`],
+        ['ABW / IBW', `${pctIbw.toFixed(0)}%`],
+        ['AdjBW (0.4)', `${adj04.toFixed(1)} kg`],
+        ['AdjBW (1.33)', `${adj133.toFixed(1)} kg`]
+      ].map(([k, v]) => `<div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center"><div class="text-[10px] font-semibold text-slate-500 uppercase">${k}</div><div class="text-sm sm:text-base font-extrabold text-slate-900">${v}</div></div>`).join('');
+      const badge = document.getElementById('wgObeseBadge');
+      const banner = document.getElementById('wgBanner');
+      if (isUnder) {
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800';
+        badge.textContent = 'Underweight (ABW < IBW)';
+        banner.innerHTML = `<strong>Recommendation:</strong> Patient ABW (${abw.toFixed(1)} kg) is below IBW (${ibw.toFixed(1)} kg). Use <strong>ABW</strong> for most weight-based dosing to avoid overdosing.`;
+      } else if (isObese) {
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+        badge.textContent = 'Obese (BMI ≥30 or ≥120% IBW)';
+        banner.innerHTML = `<strong>Recommendation:</strong> Obesity thresholds met. Use <strong>ABW</strong> for Vancomycin (cap 3 g), <strong>AdjBW0.4 (${adj04.toFixed(1)} kg)</strong> for Aminoglycosides &amp; Voriconazole, <strong>AdjBW1.33 (${adj133.toFixed(1)} kg)</strong> for Phenytoin LD, and <strong>IBW (${ibw.toFixed(1)} kg)</strong> for Digoxin, Theophylline &amp; Lithium.`;
+      } else {
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+        badge.textContent = 'Non-Obese (<120% IBW)';
+        banner.innerHTML = `<strong>Recommendation:</strong> Non-obese range. Use <strong>ABW (${abw.toFixed(1)} kg)</strong> for Vancomycin, Aminoglycosides, Phenytoin, Phenobarbital &amp; Voriconazole loading doses; use <strong>IBW (${ibw.toFixed(1)} kg)</strong> for Digoxin, Theophylline &amp; Lithium.`;
+      }
+    }
+    ['wgSex', 'wgHt', 'wgAbw'].forEach(id => document.getElementById(id).addEventListener('input', calcWeightComparator));
+
+    // ================= 7. ALL 10 PK CALCULATORS =================
+    document.querySelectorAll('.vcalc-sub').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.vcalc-sub').forEach(b => b.className = 'vcalc-sub px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200');
+        btn.className = 'vcalc-sub px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white';
+        document.querySelectorAll('.vcalc-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`vcalc-${btn.dataset.vcalc}`).classList.remove('hidden');
+      });
+    });
+
+    document.querySelectorAll('.ag-sub').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.ag-sub').forEach(b => b.className = 'ag-sub px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200');
+        btn.className = 'ag-sub px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white';
+        document.querySelectorAll('.ag-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`ag-${btn.dataset.agmode}`).classList.remove('hidden');
+        if (btn.dataset.agmode === 'ei') setTimeout(calcHartford, 40);
+      });
+    });
+
+    document.querySelectorAll('.asm-sub').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.asm-sub').forEach(b => b.className = 'asm-sub px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200');
+        btn.className = 'asm-sub px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white';
+        document.querySelectorAll('.asm-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`asm-${btn.dataset.asm}`).classList.remove('hidden');
+      });
+    });
+
+    function loadExample(key) {
+      if (key === 'vanco') { document.getElementById('vDose').value = 1250; document.getElementById('vTau').value = 12; document.getElementById('vCmin').value = 11.2; document.getElementById('vCpost').value = 26.5; calcVanco(); }
+      if (key === 'ag') { document.getElementById('agDose').value = 360; document.getElementById('agC1').value = 13.8; document.getElementById('agC2').value = 3.2; calcAg(); }
+      if (key === 'asm') { document.getElementById('phtMeas').value = 8.5; document.getElementById('phtAlb').value = 24; calcPht(); }
+      if (key === 'dig') { document.getElementById('digCrcl').value = 42; document.getElementById('digK').value = 3.3; calcDig(); }
+      if (key === 'theo') { document.getElementById('thChf').checked = true; calcTheo(); }
+      if (key === 'li') { document.getElementById('liDose').value = 900; document.getElementById('liCur').value = 0.5; calcLi(); }
+      if (key === 'is') { document.getElementById('isDose').value = 8; document.getElementById('isCur').value = 4.6; calcIs(); }
+      if (key === 'tri') { document.getElementById('triCur').value = 6.2; calcTri(); }
+      showToast('Example patient loaded');
+    }
+    function resetCalc(key) {
+      if (key === 'vanco') { document.getElementById('vDose').value = 1000; document.getElementById('vTau').value = 12; document.getElementById('vCmin').value = 12.5; document.getElementById('vCpost').value = 28; calcVanco(); }
+      if (key === 'ag') { document.getElementById('agDose').value = 320; document.getElementById('agC1').value = 12.5; document.getElementById('agC2').value = 3.8; calcAg(); }
+      if (key === 'asm') { document.getElementById('phtMeas').value = 9; document.getElementById('phtAlb').value = 25; calcPht(); }
+      if (key === 'dig') { document.getElementById('digCrcl').value = 55; document.getElementById('digK').value = 4.0; calcDig(); }
+      if (key === 'theo') { document.getElementById('thSmoke').checked = false; document.getElementById('thChf').checked = false; document.getElementById('thCir').checked = false; document.getElementById('thInt').checked = false; calcTheo(); }
+      if (key === 'li') { document.getElementById('liDose').value = 900; document.getElementById('liCur').value = 0.55; calcLi(); }
+      if (key === 'is') { document.getElementById('isDose').value = 6; document.getElementById('isCur').value = 5.2; calcIs(); }
+      if (key === 'tri') { document.getElementById('triCur').value = 0.6; calcTri(); }
+    }
+
+    function calcVanco() {
+      const dose = parseFloat(document.getElementById('vDose').value) || 1000;
+      const tau = Math.max(4, parseFloat(document.getElementById('vTau').value) || 12);
+      const tinf = Math.max(0.5, parseFloat(document.getElementById('vTinf').value) || 2);
+      const mic = Math.max(0.1, parseFloat(document.getElementById('vMic').value) || 1);
+      const cmin = Math.max(0.5, parseFloat(document.getElementById('vCmin').value) || 12.5);
+      const cpost = Math.max(cmin + 0.5, parseFloat(document.getElementById('vCpost').value) || 28);
+      const dt = Math.max(1, tau - (tinf + 1));
+      const ke = Math.log(cpost / cmin) / dt;
+      const tHalf = 0.693 / ke;
+      const cmax = cpost * Math.exp(ke * 1);
+      const vd = dose / (cmax - cmin);
+      const cl = ke * vd;
+      const aucTau = ((cmax + cmin) / 2) * tinf + (cmax - cmin) / ke;
+      const auc24 = aucTau * (24 / tau);
+      const aucMic = auc24 / mic;
+      const rate = dose / (tinf * 60);
+      document.getElementById('vRateWarn').innerHTML = rate > 10 ? `<span class="text-rose-700 font-bold">⚠ Infusion rate ${rate.toFixed(1)} mg/min exceeds 10 mg/min!</span>` : `Infusion rate: <strong>${rate.toFixed(1)} mg/min</strong> (safe ≤10 mg/min).`;
+      document.getElementById('vMetrics').innerHTML = [
+        ['ke', `${ke.toFixed(3)} h⁻¹`], ['t½', `${tHalf.toFixed(1)} h`], ['Vd', `${vd.toFixed(1)} L`], ['CL', `${cl.toFixed(2)} L/h`]
+      ].map(([k, v]) => `<div class="bg-white border border-slate-200 rounded-xl p-3 text-center"><div class="text-[11px] font-semibold text-slate-500">${k}</div><div class="text-lg font-extrabold text-slate-900">${v}</div></div>`).join('');
+      const badge = document.getElementById('vAucBadge');
+      badge.textContent = `AUC/MIC: ${aucMic.toFixed(0)}`;
+      badge.className = aucMic < 400 ? 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800'
+        : aucMic <= 600 ? 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800'
+        : 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800';
+      const newDaily = Math.round(((dose * (24 / tau)) * (500 / auc24)) / 250) * 250;
+      document.getElementById('vNewRec').innerHTML = `<strong>Suggested Total Daily Dose (target AUC24 ≈ 500):</strong> ${newDaily} mg/day (e.g. ${Math.round((newDaily / 2) / 250) * 250} mg q12h).`;
+      if (vChart) vChart.destroy();
+      const hrs = Array.from({ length: 25 }, (_, i) => i);
+      const pts = hrs.map(h => {
+        const mod = h % tau;
+        return mod <= tinf ? cmin + ((cmax - cmin) / tinf) * mod : cmax * Math.exp(-ke * (mod - tinf));
+      });
+      vChart = new Chart(document.getElementById('vChart'), {
+        type: 'line', data: { labels: hrs.map(h => `${h}h`), datasets: [{ label: 'Vancomycin (mg/L)', data: pts, borderColor: '#0d9488', backgroundColor: 'rgba(13,148,136,0.1)', fill: true, tension: 0.2, pointRadius: 1 }] },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+      });
+    }
+    document.getElementById('btnCalcVanco').addEventListener('click', calcVanco);
+
+    function calcCi() {
+      const wt = parseFloat(document.getElementById('ciWt').value) || 70;
+      const tdd = parseFloat(document.getElementById('ciTdd').value) || 2000;
+      const meas = Math.max(0.5, parseFloat(document.getElementById('ciMeas').value) || 16);
+      const tar = parseFloat(document.getElementById('ciTar').value) || 22.5;
+      const newTdd = Math.round((tdd * (tar / meas)) / 250) * 250;
+      document.getElementById('ciOut').innerHTML = `<div><strong>Recommended Loading Dose (15–20 mg/kg):</strong> ${Math.round(wt * 17.5 / 250) * 250} mg over 1–2 h</div><div><strong>Adjusted Continuous Infusion Dose:</strong> <span class="text-lg font-extrabold">${newTdd} mg/day</span> (${(newTdd / 24).toFixed(1)} mg/hr) → Target Css ${tar} mg/L</div>`;
+    }
+    ['ciWt', 'ciTdd', 'ciMeas', 'ciTar'].forEach(id => document.getElementById(id).addEventListener('input', calcCi));
+
+    function calcIhd() {
+      const mode = document.getElementById('ihdMode').value;
+      const lvl = parseFloat(document.getElementById('ihdLevel').value) || 0;
+      const wt = parseFloat(document.getElementById('ihdWt').value) || 65;
+      const out = document.getElementById('ihdOut');
+      if (mode === 'crrt') { out.className = 'p-4 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-950 text-sm font-medium'; out.innerHTML = `<strong>CRRT Regimen:</strong> LD ${Math.round(wt*22.5/250)*250} mg. MD 10–15 mg/kg q24h (or 7.5–10 mg/kg q12h if effluent &gt;30 mL/kg/h). Check level at 24 h.`; return; }
+      if (mode === 'sled') { out.className = 'p-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-950 text-sm font-medium'; out.innerHTML = `<strong>SLED/EDD Regimen:</strong> LD 20–25 mg/kg; redose ${Math.round(wt*12.5/250)*250} mg post-SLED. Draw level 4–6 h post-SLED for rebound.`; return; }
+      if (mode === 'pd') { out.className = 'p-4 rounded-xl border border-teal-200 bg-teal-50 text-teal-950 text-sm font-medium'; out.innerHTML = `<strong>PD Regimen:</strong> Systemic IV ${Math.round(wt*15/250)*250} mg, redose when random level &lt;15 mcg/mL (or IP 15–30 mg/kg q5–7d, dwell ≥6 h).`; return; }
+      if (lvl < 10) { out.className = 'p-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-950 text-sm font-medium'; out.innerHTML = `<strong>Pre-HD &lt;10 mcg/mL:</strong> Redose <strong>${Math.round(wt * 12.5 / 250) * 250} mg</strong> IV post-HD.`; }
+      else if (lvl < 15) { out.className = 'p-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-950 text-sm font-medium'; out.innerHTML = `<strong>Pre-HD 10–15 mcg/mL:</strong> Redose <strong>500–750 mg</strong> IV post-HD (≈ ${Math.round(wt * 8.5)} mg).`; }
+      else if (lvl <= 20) { out.className = 'p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-950 text-sm font-medium'; out.innerHTML = `<strong>Pre-HD 15–20 mcg/mL (Target):</strong> Small top-up <strong>250–500 mg</strong> IV post-HD.`; }
+      else { out.className = 'p-4 rounded-xl border border-rose-300 bg-rose-100 text-rose-950 text-sm font-bold'; out.innerHTML = `Pre-HD &gt;20 mcg/mL: HOLD dose. Recheck pre-HD level before next session.`; }
+    }
+    ['ihdMode', 'ihdLevel', 'ihdWt'].forEach(id => document.getElementById(id).addEventListener('input', calcIhd));
+
+    function calcAg() {
+      const dose = parseFloat(document.getElementById('agDose').value) || 320;
+      const tau = parseFloat(document.getElementById('agTau').value) || 24;
+      const c1 = Math.max(0.5, parseFloat(document.getElementById('agC1').value) || 12.5);
+      const t1 = parseFloat(document.getElementById('agT1').value) || 2;
+      const c2 = Math.max(0.1, Math.min(c1 - 0.1, parseFloat(document.getElementById('agC2').value) || 3.8));
+      const t2 = Math.max(t1 + 0.5, parseFloat(document.getElementById('agT2').value) || 6);
+      const tinf = parseFloat(document.getElementById('agTinf').value) || 0.5;
+      const ke = Math.log(c1 / c2) / (t2 - t1);
+      const tHalf = 0.693 / ke;
+      const cmax = c1 * Math.exp(ke * (t1 - tinf));
+      const cmin = cmax * Math.exp(-ke * (tau - tinf));
+      const vd = dose / (cmax - cmin);
+      document.getElementById('agMetrics').innerHTML = [
+        ['ke', `${ke.toFixed(3)} h⁻¹`], ['t½', `${tHalf.toFixed(1)} h`], ['Cmax', `${cmax.toFixed(1)} mg/L`], ['Vd', `${vd.toFixed(1)} L`]
+      ].map(([k, v]) => `<div class="bg-white border border-slate-200 rounded-xl p-3 text-center"><div class="text-[11px] font-semibold text-slate-500">${k}</div><div class="text-lg font-extrabold text-slate-900">${v}</div></div>`).join('');
+      if (agChart) agChart.destroy();
+      const hrs = Array.from({ length: 25 }, (_, i) => i);
+      agChart = new Chart(document.getElementById('agChart'), {
+        type: 'line', data: { labels: hrs.map(h => `${h}h`), datasets: [{ label: 'Predicted Conc (mg/L)', data: hrs.map(h => cmax * Math.exp(-ke * Math.max(0, h - tinf))), borderColor: '#0d9488', fill: true, backgroundColor: 'rgba(13,148,136,0.1)', pointRadius: 1 }] },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+      });
+    }
+    document.getElementById('btnCalcAg').addEventListener('click', calcAg);
+
+    function calcHartford() {
+      const drug = document.getElementById('agDrug').value;
+      const rawLvl = parseFloat(document.getElementById('eiLvl').value) || 4.5;
+      const lvl = drug === 'amik' ? rawLvl / 2 : rawLvl;
+      const hrs = Math.min(14, Math.max(6, parseFloat(document.getElementById('eiHrs').value) || 10));
+      const q24Line = 7.5 - (hrs - 6) * 0.72;
+      const q36Line = 11.2 - (hrs - 6) * 0.92;
+      const out = document.getElementById('eiOut');
+      if (lvl <= q24Line) { out.className = 'p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-950 text-sm font-bold'; out.textContent = 'Zone: Q24H — Continue every 24 hours.'; }
+      else if (lvl <= q36Line) { out.className = 'p-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-950 text-sm font-bold'; out.textContent = 'Zone: Q36H — Extend interval to every 36 hours.'; }
+      else { out.className = 'p-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-950 text-sm font-bold'; out.textContent = 'Zone: Q48H / Hold — Extend to q48h or discontinue EI.'; }
+      if (hartfordChart) hartfordChart.destroy();
+      const xs = [6, 8, 10, 12, 14];
+      hartfordChart = new Chart(document.getElementById('hartfordChart'), {
+        type: 'line',
+        data: {
+          labels: xs.map(x => `${x}h`),
+          datasets: [
+            { label: 'Q24H / Q36H Cutoff', data: xs.map(x => 7.5 - (x - 6) * 0.72), borderColor: '#10b981', borderDash: [4, 4], pointRadius: 0 },
+            { label: 'Q36H / Q48H Cutoff', data: xs.map(x => 11.2 - (x - 6) * 0.92), borderColor: '#f59e0b', borderDash: [4, 4], pointRadius: 0 },
+            { label: 'Patient Level', data: [{ x: `${hrs}h`, y: lvl }], type: 'scatter', backgroundColor: '#ef4444', pointRadius: 7 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 14, title: { display: true, text: 'Normalized Conc (mg/L)' } } } }
+      });
+    }
+    ['agDrug', 'eiLvl', 'eiHrs'].forEach(id => document.getElementById(id).addEventListener('input', calcHartford));
+
+    function calcPht() {
+      const meas = parseFloat(document.getElementById('phtMeas').value) || 9;
+      const alb = parseFloat(document.getElementById('phtAlb').value) || 25;
+      const esrd = document.getElementById('phtEsrd').checked;
+      const corr = meas / ((esrd ? 0.1 : 0.2) * (alb / 10) + 0.1);
+      document.getElementById('phtCorrOut').innerHTML = `Corrected Total Cp: <span class="text-teal-800">${corr.toFixed(1)} mg/L</span>`;
+      const tox = parseFloat(document.getElementById('phtTox').value) || 32;
+      const des = Math.max(1, parseFloat(document.getElementById('phtDes').value) || 15);
+      const wt = parseFloat(document.getElementById('phtWt').value) || 65;
+      const isMy = document.getElementById('phtModel').value === 'my';
+      const vm = (isMy ? 8.45 : 7) * wt;
+      const km = isMy ? 6.72 : 4;
+      const holdDays = tox > des ? ((0.7 * wt * (km * Math.log(tox / des) + (tox - des))) / vm) : 0;
+      document.getElementById('phtHoldOut').innerHTML = `Est. Time to Withhold: ${holdDays.toFixed(1)} days (${Math.round(holdDays * 24)} h)`;
+      const css = parseFloat(document.getElementById('phtCss').value) || 15;
+      const s = parseFloat(document.getElementById('phtS').value) || 0.92;
+      const daily = (vm * css) / (s * (km + css));
+      document.getElementById('phtMmOut').innerHTML = `Projected Maintenance Dose: <span class="text-lg font-extrabold">${Math.round(daily)} mg/day</span>`;
+    }
+    ['phtMeas','phtAlb','phtEsrd','phtTox','phtDes','phtModel','phtWt','phtCss','phtS'].forEach(id => document.getElementById(id).addEventListener('input', calcPht));
+
+    function calcVpa() {
+      const tot = parseFloat(document.getElementById('vpaTot').value) || 48;
+      const alb = parseFloat(document.getElementById('vpaAlb').value) || 28;
+      const dose = parseFloat(document.getElementById('vpaDose').value) || 1000;
+      const tar = parseFloat(document.getElementById('vpaTar').value) || 75;
+      const estFree = tot * (alb < 35 ? 0.1 + (35 - alb) * 0.008 : 0.1);
+      const newDose = dose * (tar / Math.max(1, tot));
+      document.getElementById('vpaOut').innerHTML = `<div><strong>Est. Free VPA:</strong> ${estFree.toFixed(1)} mg/L (Target free: 5–15 mg/L)</div><div><strong>Linear Dose Adjustment (→ ${tar} mg/L):</strong> <span class="font-extrabold text-teal-800">${Math.round(newDose)} mg/day</span></div>`;
+    }
+    ['vpaTot','vpaAlb','vpaDose','vpaTar'].forEach(id => document.getElementById(id).addEventListener('input', calcVpa));
+
+    function calcCbz() {
+      const dose = parseFloat(document.getElementById('cbzDose').value) || 400;
+      const cur = Math.max(0.1, parseFloat(document.getElementById('cbzCur').value) || 3.2);
+      const tar = parseFloat(document.getElementById('cbzTar').value) || 7.5;
+      const newDose = Math.round((dose * (tar / cur)) / 100) * 100;
+      const status = cur < 4 ? 'Subtherapeutic' : cur <= 12 ? 'Therapeutic' : 'Supratherapeutic';
+      document.getElementById('cbzOut').innerHTML = `<div><strong>Status:</strong> ${status} (${cur} mg/L)</div><div><strong>New Daily Dose:</strong> <span class="font-extrabold text-teal-800">${newDose} mg/day</span> div BID–TID.</div>`;
+    }
+    ['cbzDose','cbzCur','cbzTar'].forEach(id => document.getElementById(id).addEventListener('input', calcCbz));
+
+    function calcPb() {
+      const wt = parseFloat(document.getElementById('pbWt').value) || 60;
+      const dose = parseFloat(document.getElementById('pbDose').value) || 90;
+      const cur = Math.max(0.1, parseFloat(document.getElementById('pbCur').value) || 18);
+      const tar = parseFloat(document.getElementById('pbTar').value) || 25;
+      document.getElementById('pbOut').innerHTML = `<div><strong>Loading Dose (15–20 mg/kg):</strong> ${Math.round(wt*15)}–${Math.round(wt*20)} mg IV (max 60 mg/min)</div><div><strong>Adjusted Maintenance (→ ${tar} mg/L):</strong> <span class="font-extrabold text-teal-800">${Math.round(dose*(tar/cur))} mg/day</span></div>`;
+    }
+    ['pbWt','pbDose','pbCur','pbTar'].forEach(id => document.getElementById(id).addEventListener('input', calcPb));
+
+    function calcDig() {
+      const wt = parseFloat(document.getElementById('digWt').value) || 65;
+      const crcl = parseFloat(document.getElementById('digCrcl').value) || 55;
+      const tar = parseFloat(document.getElementById('digTar').value) || 0.7;
+      const f = parseFloat(document.getElementById('digF').value) || 0.7;
+      const k = parseFloat(document.getElementById('digK').value) || 4.0;
+      const chf = document.getElementById('digChf').checked;
+      const cl = (chf ? 0.33 * wt + 0.9 * crcl : 0.8 * wt + crcl) * 0.06;
+      const mdMcg = (cl * tar * 24) / f;
+      const kWarn = k < 3.5 ? `<div class="text-rose-700 font-bold">⚠ Hypokalaemia (K+ ${k}): Markedly increases digoxin toxicity risk!</div>` : '';
+      document.getElementById('digOut').innerHTML = `<div><strong>Est. Digoxin CL:</strong> ${cl.toFixed(2)} L/hr</div><div><strong>Recommended Maintenance:</strong> <span class="text-lg font-extrabold">${Math.round(mdMcg)} mcg/day</span> (usual 62.5–250 mcg daily)</div>${kWarn}`;
+    }
+    ['digWt','digCrcl','digTar','digF','digK','digChf'].forEach(id => document.getElementById(id).addEventListener('input', calcDig));
+
+    function calcTheo() {
+      const wt = parseFloat(document.getElementById('thWt').value) || 65;
+      const cur = parseFloat(document.getElementById('thCur').value) || 0;
+      const tar = parseFloat(document.getElementById('thTar').value) || 12;
+      const s = parseFloat(document.getElementById('thS').value) || 1.0;
+      let mult = 1.0;
+      if (document.getElementById('thSmoke').checked) mult *= 1.6;
+      if (document.getElementById('thChf').checked) mult *= 0.5;
+      if (document.getElementById('thCir').checked) mult *= 0.5;
+      if (document.getElementById('thInt').checked) mult *= 0.7;
+      const ld = Math.max(0, ((tar - cur) * (0.5 * wt)) / s);
+      const cl = 0.04 * wt * mult;
+      const rate = (cl * tar) / s;
+      document.getElementById('thOut').innerHTML = `<div><strong>Loading Dose (over 20–30 min):</strong> ${Math.round(ld)} mg</div><div><strong>Maintenance Infusion Rate:</strong> <span class="text-lg font-extrabold">${rate.toFixed(1)} mg/hr</span> (${Math.round(rate*24)} mg/day) · CL factor: ×${mult.toFixed(2)}</div>`;
+    }
+    ['thWt','thCur','thTar','thS','thSmoke','thChf','thCir','thInt'].forEach(id => document.getElementById(id).addEventListener('input', calcTheo));
+
+    function calcLi() {
+      const dose = parseFloat(document.getElementById('liDose').value) || 900;
+      const cur = Math.max(0.05, parseFloat(document.getElementById('liCur').value) || 0.55);
+      const tar = parseFloat(document.getElementById('liTar').value) || 0.8;
+      const newDose = Math.round((dose * (tar / cur)) / 150) * 150;
+      const meq = (newDose / 300) * 8.12;
+      const badge = cur < 0.6 ? 'Subtherapeutic' : cur <= 1.2 ? 'Therapeutic' : 'TOXIC (>1.2–1.5)';
+      document.getElementById('liOut').innerHTML = `<div><strong>Current Status:</strong> ${badge} (${cur} mEq/L)</div><div><strong>New Daily Dose:</strong> <span class="text-lg font-extrabold text-teal-800">${newDose} mg/day</span> Li₂CO₃ (≈ ${meq.toFixed(1)} mEq elemental Li⁺/day)</div>`;
+    }
+    ['liDose','liCur','liTar','liInd'].forEach(id => document.getElementById(id).addEventListener('input', calcLi));
+
+    function calcIs() {
+      const drug = document.getElementById('isDrug').value;
+      const dose = parseFloat(document.getElementById('isDose').value) || 6;
+      const cur = Math.max(0.1, parseFloat(document.getElementById('isCur').value) || 5.2);
+      const tar = parseFloat(document.getElementById('isTar').value) || 9.0;
+      const newDose = dose * (tar / cur);
+      const cd = cur / dose;
+      const metaFlag = drug === 'tac' ? (cd < 1.05 ? 'Fast Metabolizer (C/D <1.05 — likely CYP3A5 expresser)' : 'Slow/Intermediate Metabolizer') : 'C/D Ratio calculated';
+      document.getElementById('isOut').innerHTML = `<div><strong>Recommended Daily Dose:</strong> <span class="text-lg font-extrabold">${newDose.toFixed(1)} mg/day</span></div><div><strong>C/D Ratio:</strong> ${cd.toFixed(2)} — ${metaFlag}</div>`;
+    }
+    ['isDrug','isDose','isCur','isTar'].forEach(id => document.getElementById(id).addEventListener('input', calcIs));
+
+    function calcTri() {
+      const drug = document.getElementById('triDrug').value;
+      const cur = parseFloat(document.getElementById('triCur').value) || 0.6;
+      const ind = document.getElementById('triInd').value;
+      const out = document.getElementById('triOut');
+      if (drug === 'vori') {
+        if (cur < 1) { out.className = 'p-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-950 text-sm'; out.innerHTML = '<strong>Subtherapeutic (&lt;1 mg/L):</strong> Increase maintenance dose by 50% (nonlinear PK!) and recheck in 5 days.'; }
+        else if (cur <= 4) { out.className = 'p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-950 text-sm'; out.innerHTML = '<strong>Therapeutic (1–4 mg/L):</strong> Continue current regimen.'; }
+        else { out.className = 'p-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-950 text-sm'; out.innerHTML = '<strong>Supratherapeutic/Toxic (&gt;4–5.5 mg/L):</strong> Hold 1–2 doses, then reduce maintenance dose by 25–50%. Monitor LFTs & visual/CNS tox.'; }
+      } else {
+        const min = ind === 'tx' ? 1.0 : (drug === 'posa' ? 0.7 : 0.5);
+        out.className = cur >= min ? 'p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-950 text-sm' : 'p-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-950 text-sm';
+        out.innerHTML = cur >= min ? `<strong>Target Achieved (≥${min} mg/L):</strong> Continue current regimen.` : `<strong>Below Target (&lt;${min} mg/L):</strong> Verify adherence, meal/acid intake, PPI interaction, or switch to DR tablet.`;
+      }
+    }
+    ['triDrug','triCur','triInd'].forEach(id => document.getElementById(id).addEventListener('input', calcTri));
+
+    document.getElementById('pqDrug').innerHTML = DRUGS.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+    function calcPedsQuick() {
+      const d = DRUGS.find(x => x.id === document.getElementById('pqDrug').value) || DRUGS[0];
+      const age = document.getElementById('pqAge').value;
+      const wt = parseFloat(document.getElementById('pqWt').value) || 3.2;
+      const pma = parseFloat(document.getElementById('pqPma').value) || 34;
+      const estSingle = d.id === 'vanco' ? `${Math.round(wt * 15)} mg/dose`
+        : ['gent','tobra'].includes(d.id) ? `${(wt * (age === 'neonate' ? 4.5 : 7)).toFixed(1)} mg/dose`
+        : d.id === 'amik' ? `${Math.round(wt * 15)} mg/dose`
+        : d.id === 'dig' ? `${Math.round(wt * (age === 'neonate' ? 6 : 10))} mcg/day`
+        : `${Math.round(wt * 15)} mg (example LD/ref)`;
+      document.getElementById('pqOut').innerHTML = `
+        <div><strong>${d.name} (${age === 'neonate' ? `Neonate, PMA ${pma} wks` : 'Pediatric'} · ${wt} kg):</strong> <span class="font-extrabold text-indigo-900">${estSingle}</span></div>
+        <div class="text-xs"><strong>Guideline Regimen:</strong> ${d[age].dose}</div>
+        <div class="text-xs text-slate-600"><strong>Sampling &amp; Target:</strong> ${d[age].samp} · ${d.target}</div>`;
+    }
+    ['pqDrug','pqAge','pqWt','pqPma'].forEach(id => document.getElementById(id).addEventListener('input', calcPedsQuick));
+
+    function calcLin() {
+      const drug = document.getElementById('linDrug').value || 'Drug';
+      const dose = parseFloat(document.getElementById('linDose').value) || 400;
+      const cur = Math.max(0.05, parseFloat(document.getElementById('linCur').value) || 1.2);
+      const tar = parseFloat(document.getElementById('linTar').value) || 2.0;
+      document.getElementById('linOut').innerHTML = `<strong>${drug} Adjusted Dose:</strong> <span class="text-lg font-extrabold">${Math.round(dose * (tar / cur))} mg/day</span> (CL ratio: ${(tar / cur).toFixed(2)}×)`;
+    }
+    ['linDrug','linDose','linCur','linTar'].forEach(id => document.getElementById(id).addEventListener('input', calcLin));
+
+    function calcCg() {
+      const age = parseFloat(document.getElementById('cgAge').value) || 55;
+      const sex = document.getElementById('cgSex').value;
+      const ht = parseFloat(document.getElementById('cgHt').value) || 165;
+      const wt = parseFloat(document.getElementById('cgWt').value) || 82;
+      const scr = Math.max(10, parseFloat(document.getElementById('cgScr').value) || 110);
+      const ibw = (sex === 'm' ? 50 : 45.5) + 0.91 * (ht - 152.4);
+      const adjBw = wt > ibw * 1.2 ? ibw + 0.4 * (wt - ibw) : wt;
+      const crcl = ((140 - age) * adjBw * (sex === 'm' ? 1.23 : 1.04)) / scr;
+      const bmi = wt / Math.pow(ht / 100, 2);
+      const schwartz = (36.5 * ht) / scr;
+      document.getElementById('cgOut').innerHTML = `
+        <div><strong>Cockcroft-Gault CrCl:</strong> <span class="text-base font-extrabold">${crcl.toFixed(1)} mL/min</span></div>
+        <div><strong>IBW:</strong> ${ibw.toFixed(1)} kg · <strong>AdjBW (40%):</strong> ${adjBw.toFixed(1)} kg · <strong>BMI:</strong> ${bmi.toFixed(1)}</div>
+        <div><strong>Bedside Schwartz eGFR (Peds):</strong> ${schwartz.toFixed(1)} mL/min/1.73m²</div>`;
+    }
+    ['cgAge','cgSex','cgHt','cgWt','cgScr'].forEach(id => document.getElementById(id).addEventListener('input', calcCg));
+
+    // ================= 8. VISUAL REFERENCE GUIDES =================
+    function renderTriazoleChart() {
+      const ctx = document.getElementById('triazoleChart');
+      if (!ctx) return;
+      if (triazoleChart) triazoleChart.destroy();
+      triazoleChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Voriconazole', 'Posaconazole', 'Itraconazole'],
+          datasets: [
+            { label: 'Prophylaxis Min (mg/L)', data: [1.0, 0.7, 0.5], backgroundColor: '#0d9488' },
+            { label: 'Treatment Min (mg/L)', data: [1.0, 1.0, 1.0], backgroundColor: '#4f46e5' },
+            { label: 'Upper/Tox Threshold (mg/L)', data: [4.0, 3.75, 4.0], backgroundColor: '#e11d48' }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, title: { display: true, text: 'Trough (mg/L)' } } } }
+      });
+    }
+
+    function showAsmInteraction(key) {
+      const info = ASM_INTERACTIONS[key];
+      if (!info) return;
+      document.getElementById('asmIntTitle').textContent = info.title;
+      document.getElementById('asmIntBody').innerHTML = info.body;
+    }
+
+    // ================= INITIALIZE ALL MODULES =================
+    renderSteps(1);
+    renderClassPills();
+    renderMonographs();
+    renderVancoMode('ihd');
+    renderMatrix();
+    renderWeightTable();
+    calcWeightComparator();
+    calcVanco();
+    calcCi();
+    calcIhd();
+    calcPht();
+    calcVpa();
+    calcCbz();
+    calcPb();
+    calcDig();
+    calcTheo();
+    calcLi();
+    calcIs();
+    calcTri();
+    calcPedsQuick();
+    calcLin();
+    calcCg();
+  </script>
+</body>
+</html>
